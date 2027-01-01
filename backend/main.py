@@ -92,19 +92,6 @@ async def lifespan(app: FastAPI):
         seed_default_sms_templates(db)
         logger.info("SMS templates verified")
 
-        # Remove legacy 'sumon' user if 'admin' exists or will be created
-        legacy = db.query(User).filter(User.username == "sumon").first()
-        if legacy:
-            from sqlalchemy import text as _t
-            # Nullify FK references before deleting — activity_logs has no ondelete cascade
-            db.execute(_t("UPDATE activity_logs SET user_id = NULL WHERE user_id = :uid"), {"uid": legacy.id})
-            db.execute(_t("UPDATE login_log SET user_id = NULL WHERE user_id = :uid"), {"uid": legacy.id})
-            db.execute(_t("DELETE FROM user_roles WHERE user_id = :uid"), {"uid": legacy.id})
-            db.flush()
-            db.delete(legacy)
-            db.commit()
-            logger.info("Removed legacy 'sumon' user")
-
         # Ensure master admin 'admin' always exists and is fully synced from env var
         admin_password = os.getenv("ADMIN_PASSWORD")
         admin_user = db.query(User).filter(User.username == "admin").first()
