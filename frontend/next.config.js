@@ -35,6 +35,11 @@ const withPWA = require('@ducanh2912/next-pwa').default({
         cacheableResponse: { statuses: [200] },
       },
     },
+    // ── Connection check: always the real server ──────────────────────────
+    {
+      urlPattern: /\/api\/v1\/health$/i,
+      handler: 'NetworkOnly',
+    },
     // ── API (GET): NetworkFirst → serve cache if network fails ────────────
     {
       urlPattern: /https?:\/\/.+\/api\/v1\/.*/i,

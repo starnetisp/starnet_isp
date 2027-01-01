@@ -12,6 +12,16 @@ from dependencies import require_permission
 router = APIRouter(prefix="/partners", tags=["Partners"])
 
 
+def _check_share(db: Session, pct: float, partner_id: int = 0) -> None:
+    """Active partners together can never own more than 100%."""
+    if not 0 <= pct <= 100:
+        raise HTTPException(400, "Ownership must be between 0 and 100%")
+    others = sum(r[0] or 0 for r in db.query(Partner.ownership_pct).filter(
+        Partner.status == "active", Partner.id != partner_id).all())
+    if others + pct > 100.0001:
+        raise HTTPException(400, f"Total ownership cannot exceed 100%. Others hold: {others:.1f}%")
+
+
 @router.get("", response_model=dict)
 def list_partners(
     search: Optional[str] = Query(None),
@@ -37,13 +47,7 @@ def create_partner(
     current_user: User = Depends(require_permission("partners", "create")),
     db: Session = Depends(get_db),
 ):
-    # Validate total ownership won't exceed 100%
-    current_total = db.query(Partner).with_entities(
-        Partner.ownership_pct
-    ).filter(Partner.status == "active").all()
-    total_pct = sum(r.ownership_pct for r in current_total)
-    if total_pct + data.ownership_pct > 100.0:
-        raise HTTPException(400, f"Total ownership cannot exceed 100%. Currently: {total_pct:.1f}%")
+    _check_share(db, data.ownership_pct if data.status == "active" else 0)
 
     partner = Partner(
         name=data.name, phone=data.phone, email=data.email,
@@ -88,6 +92,8 @@ def update_partner(
     if not partner:
         raise HTTPException(404, "Partner not found")
 
+    if data.status == "active" and partner.status != "active":
+        _check_share(db, partner.ownership_pct, partner.id)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(partner, field, value)
 
@@ -135,13 +141,7 @@ def update_ownership(
     if not partner:
         raise HTTPException(404, "Partner not found")
 
-    # Validate total (exclude this partner's current pct)
-    other_total = db.query(Partner).with_entities(
-        Partner.ownership_pct
-    ).filter(Partner.status == "active", Partner.id != partner_id).all()
-    total_pct = sum(r.ownership_pct for r in other_total)
-    if total_pct + data.new_ownership_pct > 100.0:
-        raise HTTPException(400, f"Total ownership cannot exceed 100%. Others hold: {total_pct:.1f}%")
+    _check_share(db, data.new_ownership_pct, partner.id)
 
     history = OwnershipHistory(
         partner_id=partner.id,
@@ -176,6 +176,7 @@ def activate_partner(
     partner = db.query(Partner).filter(Partner.id == partner_id).first()
     if not partner:
         raise HTTPException(404, "Partner not found")
+    _check_share(db, partner.ownership_pct, partner.id)
     partner.status = "active"
     db.add(ActivityLog(
         user_id=current_user.id, user_name=current_user.name,

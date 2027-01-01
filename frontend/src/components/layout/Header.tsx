@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
+import ConnectionBadge from '@/components/ui/ConnectionBadge';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import GlobalSearch from '@/components/layout/GlobalSearch';
@@ -68,37 +69,20 @@ export default function Header() {
       <div className="flex items-center gap-1.5 sm:gap-2">
 
         {/* Network + Sync indicator */}
-        {!isOnline ? (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold">
-            <i className="fa-solid fa-plug-circle-xmark text-xs" />
-            <span className="hidden sm:inline">Offline</span>
-            {pending > 0 && (
-              <span className="bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-black">
-                {pending > 9 ? '9+' : pending}
-              </span>
-            )}
-          </div>
-        ) : pending > 0 ? (
+        {isOnline && pending > 0 ? (
           <button
             onClick={sync}
             disabled={syncing}
-            title={`${pending} pending change${pending !== 1 ? 's' : ''} — click to sync`}
+            title={language === 'bn' ? `${pending}টি পরিবর্তন পাঠানো বাকি` : `${pending} change(s) waiting to be sent`}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-800/40 text-amber-700 dark:text-amber-400 text-xs font-bold transition-colors disabled:opacity-60"
           >
             <i className={`fa-solid fa-rotate text-xs ${syncing ? 'fa-spin' : ''}`} />
-            <span className="hidden sm:inline">{syncing ? 'Syncing…' : 'Sync'}</span>
             <span className="bg-amber-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-black">
               {pending > 9 ? '9+' : pending}
             </span>
           </button>
         ) : (
-          <div
-            title="Online — all synced"
-            className="hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold"
-          >
-            <i className="fa-solid fa-circle text-[8px]" />
-            <span>Online</span>
-          </div>
+          <ConnectionBadge pending={pending} />
         )}
 
         {/* Language Toggle */}

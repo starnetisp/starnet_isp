@@ -13,7 +13,14 @@ const config: Config = {
     extend: {
       colors: {
         // v2: slate-tinted neutrals so every `gray-*` utility matches the navy shell
-        gray:       colors.slate,
+        // 50–300 are variables so light mode can be warm cream; paper and dark mode stay slate
+        gray:       {
+          ...colors.slate,
+          50:  'rgb(var(--g50) / <alpha-value>)',
+          100: 'rgb(var(--g100) / <alpha-value>)',
+          200: 'rgb(var(--g200) / <alpha-value>)',
+          300: 'rgb(var(--g300) / <alpha-value>)',
+        },
         brandNavy:  '#0B1220',
         brandRed:   '#E31837',
         brandDark:  '#1A1A1A',
@@ -23,6 +30,8 @@ const config: Config = {
         darkBorder: '#334155',  // slate-700 — borders
         darkHover:  '#293548',  // slightly lighter card for hover states
       },
+      // only bg-white follows the theme; text-white on red and navy stays white
+      backgroundColor: { white: 'rgb(var(--surface) / <alpha-value>)' },
       fontFamily: {
         sans: ['var(--font-inter)', 'var(--font-bengali)', 'Inter', 'Noto Sans Bengali', 'sans-serif'],
       },

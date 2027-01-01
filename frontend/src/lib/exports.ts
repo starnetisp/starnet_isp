@@ -53,6 +53,9 @@ function totalsRow(section: Section): (string | number)[] | undefined {
   });
 }
 
+/** "Area Report" stays as it is; "Customers" becomes "Customers Report". */
+const reportTitle = (name: string) => `${name.replace(/\s*\breport\b\s*/gi, ' ').trim() || 'Data'} Report`;
+
 const grouped = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const stamp = () => new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -226,7 +229,7 @@ export async function downloadDocument(spec: DocumentSpec): Promise<void> {
 }
 
 export function downloadPDF(filename: string, headers: string[], rows: Cell[][], title = 'Report'): Promise<void> {
-  return downloadDocument({ filename, title: `${title} Report`, sections: [{ headers, rows }] });
+  return downloadDocument({ filename, title: reportTitle(title), sections: [{ headers, rows }] });
 }
 
 // ── Excel & CSV ──────────────────────────────────────────────────────────────
@@ -248,7 +251,7 @@ export async function downloadXLSX(filename: string, headers: string[], rows: Ce
   const bytes = buildXlsx({
     sheetName,
     letterhead: [company.name, company.address, contactLine(company), legalLine(company)].filter(Boolean),
-    title: `${sheetName} Report`,
+    title: reportTitle(sheetName),
     meta: `Generated: ${stamp()}  •  ${rows.length} records  •  StarNet Business OS v${APP_VERSION}`,
     headers,
     rows: clean,
@@ -275,7 +278,7 @@ export async function downloadCSV(filename: string, rows: Cell[][]): Promise<voi
   const totals = totalsRow(section);
   const all: Cell[][] = [
     [company.name], [company.address], [`Contact: ${contactLine(company)}`],
-    [`${title.toUpperCase()} REPORT`], [`Generated: ${stamp()}`, `${body.length} records`], [],
+    [reportTitle(title).toUpperCase()], [`Generated: ${stamp()}`, `${body.length} records`], [],
     headers, ...body, ...(totals ? [totals] : []),
   ];
   const csv = all.map((row) => row.map(csvCell).join(',')).join('\r\n');
@@ -284,29 +287,50 @@ export async function downloadCSV(filename: string, rows: Cell[][]): Promise<voi
 
 // ── Single printed document (invoice / receipt) ──────────────────────────────
 
-/** Saves an on-page document element as PDF: A4, or an 80 mm roll receipt. */
-export async function downloadElementPDF(source: HTMLElement, filename: string, paper: 'a4' | 'pos'): Promise<void> {
+/**
+ * Saves an on-page invoice as PDF: one A4 page, two A5 copies side by side on A4, or an 80 mm roll receipt.
+ */
+export async function downloadElementPDF(source: HTMLElement, filename: string, paper: 'a4' | 'a5' | 'pos'): Promise<void> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
   const fix = document.createElement('style');
   fix.textContent = 'img { display: inline-block !important; }';
   document.head.appendChild(fix);
-  const clone = source.cloneNode(true) as HTMLElement;
-  clone.removeAttribute('id');
-  clone.classList.remove('print-only');
-  clone.style.cssText += ';display:block;position:fixed;left:-20000px;top:0;margin:0';
-  document.body.appendChild(clone);
+
+  const capture = async (sheet: HTMLElement) => {
+    const clone = sheet.cloneNode(true) as HTMLElement;
+    // captured at full size; A5 is reached by placing the image smaller
+    clone.style.cssText += ';display:block;position:fixed;left:-20000px;top:0;margin:0;zoom:1';
+    document.body.appendChild(clone);
+    try {
+      await Promise.all(Array.from(clone.querySelectorAll('img'), (img) => img.decode().catch(() => undefined)));
+      return await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', logging: false });
+    } finally {
+      clone.remove();
+    }
+  };
+
   try {
-    await Promise.all(Array.from(clone.querySelectorAll('img'), (img) => img.decode().catch(() => undefined)));
-    const canvas = await html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', logging: false });
-    const width = paper === 'pos' ? 80 : 210;
-    const height = (canvas.height * width) / canvas.width;
-    const pdf = new jsPDF({ unit: 'mm', format: paper === 'pos' ? [80, Math.max(height, 90)] : 'a4' });
+    const sheets = Array.from(source.querySelectorAll<HTMLElement>('[data-sheet]'));
+    const first = await capture(sheets[0]);
+    const pdf = paper === 'pos'
+      ? new jsPDF({ unit: 'mm', format: [80, Math.max((first.height * 80) / first.width, 90)] })
+      : new jsPDF({ unit: 'mm', format: 'a4', orientation: paper === 'a5' ? 'landscape' : 'portrait' });
     const pageH = pdf.internal.pageSize.getHeight();
-    const fit = Math.min(1, pageH / height); // a single invoice always fits one page
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (width - width * fit) / 2, 0, width * fit, height * fit);
+    const slot = paper === 'pos' ? 80 : paper === 'a5' ? 148.5 : 210;
+    const place = (canvas: HTMLCanvasElement, left: number) => {
+      const height = (canvas.height * slot) / canvas.width;
+      const fit = Math.min(1, pageH / height); // a single invoice always fits one page
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', left + (slot - slot * fit) / 2, 0, slot * fit, height * fit);
+    };
+    place(first, 0);
+    if (paper === 'a5' && sheets[1]) {
+      place(await capture(sheets[1]), slot);
+      pdf.setLineDashPattern([2, 2], 0);
+      pdf.setDrawColor(148, 163, 184);
+      pdf.line(slot, 4, slot, pageH - 4);
+    }
     pdf.save(`${filename}.pdf`);
   } finally {
-    clone.remove();
     fix.remove();
   }
 }

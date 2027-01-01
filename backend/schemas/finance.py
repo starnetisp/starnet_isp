@@ -1,9 +1,10 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List
 from datetime import date, datetime
 
 
 class FundAccountCreate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     name: str
     account_type: str = "cash"
     bank_name: Optional[str] = None
@@ -35,8 +36,9 @@ class FundAccountResponse(BaseModel):
 
 
 class IncomeCreate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     category: str
-    amount: float
+    amount: float = Field(gt=0)
     description: Optional[str] = None
     income_date: date
     fund_account_id: Optional[int] = None
@@ -44,8 +46,9 @@ class IncomeCreate(BaseModel):
 
 
 class IncomeUpdate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     category: Optional[str] = None
-    amount: Optional[float] = None
+    amount: Optional[float] = Field(None, gt=0)
     description: Optional[str] = None
     income_date: Optional[date] = None
     fund_account_id: Optional[int] = None
@@ -69,8 +72,9 @@ class IncomeResponse(BaseModel):
 
 
 class ExpenseCreate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     category: str
-    amount: float
+    amount: float = Field(gt=0)
     description: Optional[str] = None
     expense_date: date
     fund_account_id: Optional[int] = None
@@ -79,8 +83,9 @@ class ExpenseCreate(BaseModel):
 
 
 class ExpenseUpdate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     category: Optional[str] = None
-    amount: Optional[float] = None
+    amount: Optional[float] = Field(None, gt=0)
     description: Optional[str] = None
     expense_date: Optional[date] = None
     fund_account_id: Optional[int] = None

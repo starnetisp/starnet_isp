@@ -1,3 +1,5 @@
+import logging
+from datetime import date
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -8,6 +10,7 @@ from models.invoice import Invoice
 from models.customer import Customer
 from models.user import User
 from models.activity_log import ActivityLog
+from models.collection import CollectionAssignment
 from schemas.payment import PaymentListResponse, PaymentResponse
 from dependencies import require_permission
 
@@ -90,16 +93,18 @@ async def reverse_payment(
     try:
         invoice.paid_amount = round(max(0, (invoice.paid_amount or 0.0) - payment.amount), 2)
 
-        if invoice.paid_amount <= 0:
-            invoice.status = "unpaid"
-        elif invoice.paid_amount < invoice.final_amount:
-            invoice.status = "partial"
-        elif invoice.paid_amount >= invoice.final_amount:
+        if invoice.paid_amount >= invoice.final_amount - 0.01:
             invoice.status = "paid"
+        else:
+            invoice.paid_date = None
+            if invoice.due_date < date.today():
+                invoice.status = "overdue"
+            else:
+                invoice.status = "partial" if invoice.paid_amount > 0 else "unpaid"
 
         from models.finance import Income, FundAccount
         income_to_delete = db.query(Income).filter(
-            Income.description == f"Invoice {invoice.invoice_number}",
+            Income.description.in_([f"Invoice {invoice.invoice_number}", f"Collected: {invoice.invoice_number}"]),
             Income.category == "subscription",
             Income.amount == payment.amount,
         ).first()
@@ -109,6 +114,12 @@ async def reverse_payment(
                 if fa:
                     fa.balance = round((fa.balance or 0.0) - payment.amount, 2)
             db.delete(income_to_delete)
+
+        # a field collection that is undone goes back to the collector's list
+        db.query(CollectionAssignment).filter(
+            CollectionAssignment.invoice_id == invoice.id,
+            CollectionAssignment.status == "collected",
+        ).update({"status": "pending", "collected_amount": None, "collection_date": None}, synchronize_session=False)
 
         db.add(ActivityLog(
             action="REVERSE", entity="Invoice", entity_id=invoice.id,
@@ -120,6 +131,7 @@ async def reverse_payment(
         db.commit()
 
         return {"message": "Payment reversed", "invoice_status": invoice.status, "paid_amount": invoice.paid_amount}
-    except Exception as e:
+    except Exception:
         db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.getLogger("starnet").exception("Payment reversal failed")
+        raise HTTPException(status_code=500, detail="Payment could not be reversed")

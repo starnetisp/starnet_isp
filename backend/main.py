@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from contextlib import asynccontextmanager
@@ -23,7 +26,7 @@ logging.basicConfig(
 logger = logging.getLogger("starnet")
 
 from sqlalchemy import text
-from database import engine, Base, ensure_schema
+from database import engine, Base, ensure_schema, lock_public_tables
 import models.role
 import models.user
 from models.role import Role
@@ -52,6 +55,10 @@ from routers import notifications, collector, reports
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     ensure_schema()
+    try:
+        lock_public_tables()
+    except Exception as exc:
+        logger.error(f"Row level security could not be enabled: {exc}")
     logger.info("StarNet Business OS API Started")
     logger.info("Database tables created/verified")
     try:
@@ -123,7 +130,8 @@ async def lifespan(app: FastAPI):
                 logger.info("Production admin 'admin' created")
             else:
                 # Sync password, role, and IAM role on every deploy
-                admin_user.hashed_password = _pwd.hash(admin_password)
+                if not _pwd.verify(admin_password, admin_user.hashed_password):
+                    admin_user.hashed_password = _pwd.hash(admin_password)
                 admin_user.is_active = True
                 admin_user.role = "super_admin"
                 if sa_role and sa_role not in admin_user.iam_roles:
@@ -184,6 +192,12 @@ _origins = list({FRONTEND_URL, "http://localhost:3000", "http://localhost:3001"}
 _extra = os.getenv("EXTRA_CORS_ORIGINS", "")
 if _extra:
     _origins.extend([o.strip() for o in _extra.split(",") if o.strip()])
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, exc: RequestValidationError):
+    errors = [{k: e[k] for k in ("type", "loc", "msg") if k in e} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
+
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(

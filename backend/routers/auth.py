@@ -9,6 +9,8 @@ from models.activity_log import ActivityLog
 from models.login_log import LoginLog
 from models.revoked_token import RevokedToken
 from schemas.auth import LoginRequest, TokenResponse, UserResponse
+import hashlib
+import hmac
 import os
 import uuid
 
@@ -36,6 +38,10 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
+def password_stamp(hashed: str) -> str:
+    return hashlib.sha256((hashed or "").encode()).hexdigest()[:12]
+
+
 def create_token(user_id: int, extra: dict | None = None) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=EXPIRE_MINUTES)
     jti = str(uuid.uuid4())
@@ -47,16 +53,15 @@ def create_token(user_id: int, extra: dict | None = None) -> str:
 
 def _make_master_user() -> User:
     """Synthetic in-memory super_admin — never persisted to DB."""
-    u = User.__new__(User)
-    u.id = 0
-    u.username = os.getenv("MASTER_USERNAME", "master")
-    u.name = "Emergency Master"
-    u.role = "super_admin"
-    u.is_active = True
-    u.is_suspended = False
-    u.email = None
-    u.phone = None
-    u.last_login = None
+    # built through the constructor: User.__new__ skips SQLAlchemy's setup and every attribute fails
+    u = User(
+        id=None,  # no row in users, so records it creates carry only its name
+        username=os.getenv("MASTER_USERNAME", "master"),
+        name="Emergency Master",
+        role="super_admin",
+        is_active=True,
+        is_suspended=False,
+    )
     u.iam_roles = []
     return u
 
@@ -76,6 +81,8 @@ def get_current_user(token: str, db: Session) -> User:
     user = db.query(User).filter(User.id == user_id).first()
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    if "pv" in payload and payload["pv"] != password_stamp(user.hashed_password):
+        raise HTTPException(status_code=401, detail="Password was changed — please log in again")
     return user
 
 
@@ -110,7 +117,13 @@ async def login(data: LoginRequest, request: Request, db: Session = Depends(get_
     # Break-glass emergency access — checked purely against env vars, bypasses DB entirely
     _master_user = os.getenv("MASTER_USERNAME")
     _master_pass = os.getenv("MASTER_PASSWORD")
-    if _master_user and _master_pass and data.username == _master_user and data.password == _master_pass:
+    try:  # the database being down is exactly when this account is needed
+        locked = _count_recent_failures(db, data.username) >= MAX_FAILED_ATTEMPTS
+    except Exception:
+        db.rollback()
+        locked = False
+    if (not locked and _master_user and _master_pass and data.username == _master_user
+            and hmac.compare_digest(data.password.encode(), _master_pass.encode())):
         _token = create_token(0, extra={"bg": True})
         _emergency_resp = UserResponse(
             id=0, username=_master_user, name="Emergency Master",
@@ -175,7 +188,7 @@ async def login(data: LoginRequest, request: Request, db: Session = Depends(get_
         db.commit()
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
 
-    token = create_token(user.id)
+    token = create_token(user.id, extra={"pv": password_stamp(user.hashed_password)})
     user.last_login = datetime.now(timezone.utc)
 
     db.add(LoginLog(

@@ -27,6 +27,7 @@ interface Invoice {
   amount: number;
   discount: number;
   final_amount: number;
+  paid_amount?: number;
   due_date: string;
   status: string;
   month_year?: string;
@@ -118,7 +119,7 @@ export default function OperationsPage() {
   // Due invoices — unpaid + overdue
   const { data: unpaid, isLoading: loadingUnpaid } = useQuery<{ total: number; items: Invoice[] }>({
     queryKey: ['due-invoices'],
-    queryFn: async () => (await api.get('/invoices?status=unpaid&limit=200')).data,
+    queryFn: async () => (await api.get('/invoices?status_in=unpaid,partial&limit=200')).data,
     enabled: tab === 'due',
   });
   const { data: overdue } = useQuery<{ total: number; items: Invoice[] }>({
@@ -273,7 +274,7 @@ export default function OperationsPage() {
                         </td>
                         <td className="px-4 py-2.5 text-xs text-gray-500">{inv.month_year ?? '—'}</td>
                         <td className="px-4 py-2.5 text-right font-black text-gray-800 dark:text-gray-200">
-                          {formatCurrency(inv.final_amount, language)}
+                          {formatCurrency(inv.final_amount - (inv.paid_amount ?? 0), language)}
                         </td>
                         <td className="px-4 py-2.5 text-center text-xs text-gray-500">
                           {formatDate(inv.due_date, language)}

@@ -20,6 +20,20 @@ class Base(DeclarativeBase):
     pass
 
 
+def lock_public_tables() -> None:
+    """Row Level Security with no policies: the API keys can read nothing, the owner (this app) is unaffected."""
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        tables = conn.execute(text(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
+            "AND tableowner = current_user AND NOT rowsecurity"
+        )).scalars().all()
+        for name in tables:
+            quoted = '"' + name.replace('"', '""') + '"'
+            conn.execute(text(f"ALTER TABLE public.{quoted} ENABLE ROW LEVEL SECURITY"))
+
+
 def ensure_schema() -> None:
     """Patch existing tables with columns added after initial deploy (create_all won't alter)."""
     dialect = engine.dialect.name

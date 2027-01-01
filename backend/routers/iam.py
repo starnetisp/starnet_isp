@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from typing import Optional, List
 from datetime import datetime
 
@@ -87,6 +88,8 @@ async def create_user(
     db: Session = Depends(get_db),
 ):
     _guard_privilege(db, current_user, new_role=data.role, role_ids=data.role_ids)
+    if len(data.password) < 6:
+        raise HTTPException(400, "Password must be at least 6 characters")
     if db.query(User).filter(User.username == data.username).first():
         raise HTTPException(400, "Username already exists")
 
@@ -141,6 +144,10 @@ async def update_user(
     if not user:
         raise HTTPException(404, "User not found")
     _guard_privilege(db, current_user, user, new_role=data.role, role_ids=data.role_ids)
+    if user.id == current_user.id and current_user.role != "super_admin":
+        if (data.role not in (None, user.role)
+                or (data.role_ids is not None and set(data.role_ids) != {r.id for r in user.iam_roles})):
+            raise HTTPException(403, "You cannot change your own role")
 
     if data.name is not None:
         user.name = data.name
@@ -187,8 +194,14 @@ async def delete_user(
         entity_id=user.id,
         description=f"Deleted user '{user.username}'",
     ))
-    db.delete(user)
-    db.commit()
+    # their past actions stay in the log under their name
+    db.query(ActivityLog).filter(ActivityLog.user_id == user.id).update({"user_id": None}, synchronize_session=False)
+    try:
+        db.delete(user)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "This user has collection records. Deactivate the account instead.")
 
 
 @router.post("/users/{user_id}/activate")
@@ -349,6 +362,9 @@ async def update_role(
     role = db.query(Role).filter(Role.id == role_id).first()
     if not role:
         raise HTTPException(404, "Role not found")
+
+    if role.name in PRIVILEGED_ROLES and current_user.role != "super_admin":
+        raise HTTPException(403, "Only a super admin can change this role")
 
     if data.display_name is not None:
         role.display_name = data.display_name

@@ -10,10 +10,15 @@ from models.payment import Payment
 from models.activity_log import ActivityLog
 from models.finance import Income, Expense
 from models.user import User
-from dependencies import require_auth
+from dependencies import require_auth, require_permission, get_user_permissions
 from routers.invoices import _auto_mark_overdue
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
+
+
+def _sees_accounts(db: Session, user: User) -> bool:
+    perms = get_user_permissions(db, user)
+    return user.role in ("admin", "super_admin") or "*" in perms or "finance:view" in perms
 
 
 @router.get("/stats")
@@ -39,8 +44,8 @@ async def get_stats(
     overdue_customers = db.query(func.count(distinct(Invoice.customer_id))).filter(Invoice.status == "overdue").scalar() or 0
     paid_invoices_total = db.query(Invoice).filter(Invoice.status == "paid").count()
 
-    pending_amount = db.query(func.sum(Invoice.final_amount)).filter(
-        Invoice.status.in_(["unpaid", "overdue"])
+    pending_amount = db.query(func.sum(Invoice.final_amount - func.coalesce(Invoice.paid_amount, 0))).filter(
+        Invoice.status.in_(["unpaid", "overdue", "partial"])
     ).scalar() or 0.0
 
     # Date-range aware revenue — if from/to provided, scope to that range
@@ -67,9 +72,12 @@ async def get_stats(
     coll_q = db.query(func.sum(Payment.amount)).filter(Payment.payment_date == today)
     today_collection = coll_q.scalar() or 0.0
 
-    total_income = db.query(func.sum(Income.amount)).scalar() or 0.0
+    total_income = db.query(func.sum(Income.amount)).filter(Income.status == "approved").scalar() or 0.0
     total_expense = db.query(func.sum(Expense.amount)).filter(Expense.status == "approved").scalar() or 0.0
     net_profit = total_income - total_expense
+
+    if not _sees_accounts(db, current_user):
+        total_revenue = total_income = total_expense = net_profit = 0.0
 
     return {
         "total_customers": total_customers,
@@ -93,7 +101,7 @@ async def get_stats(
 
 @router.get("/revenue-chart")
 async def get_revenue_chart(
-    current_user: User = Depends(require_auth),
+    current_user: User = Depends(require_permission("finance", "view")),
     db: Session = Depends(get_db),
 ):
     results = (
@@ -126,7 +134,7 @@ async def get_revenue_chart(
 @router.get("/activity-logs")
 async def get_activity_logs(
     limit: int = 20,
-    current_user: User = Depends(require_auth),
+    current_user: User = Depends(require_permission("activity_logs", "view")),
     db: Session = Depends(get_db),
 ):
     logs = db.query(ActivityLog).order_by(ActivityLog.created_at.desc()).limit(limit).all()

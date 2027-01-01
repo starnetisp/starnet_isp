@@ -78,7 +78,12 @@ export default function DashboardPage() {
   const { data: logs } = useQuery<ActivityLog[]>({
     queryKey: ['activity-logs'],
     queryFn: async () => (await api.get('/dashboard/activity-logs?limit=10')).data,
+    // the server refuses it without this permission: don't ask, and don't retry
+    enabled: user?.role === 'admin' || user?.role === 'super_admin' || hasPermission('activity_logs', 'view'),
   });
+
+  const canViewFinance =
+    user?.role === 'admin' || user?.role === 'super_admin' || hasPermission('finance', 'view');
 
   const canViewReports =
     user?.role === 'admin' || user?.role === 'super_admin' || hasPermission('reports', 'view');
@@ -223,13 +228,13 @@ export default function DashboardPage() {
               subtitle={`${stats?.paid_this_month ?? 0} ${language === 'bn' ? 'পেমেন্ট' : 'payments'}`}
               href="/dashboard/billing"
             />
-            <StatCard
+            {canViewFinance && <StatCard
               title={dateRange === 'today' ? (language === 'bn' ? 'এ পর্যন্ত মোট আদায়' : 'Total Collected') : t.dashboard.todayCollection}
               value={fmt(dateRange === 'today' ? stats?.total_revenue : stats?.today_collection)}
               icon="fa-hand-holding-dollar"
               color="blue"
               href="/dashboard/operations/collections"
-            />
+            />}
             <StatCard
               title={t.dashboard.pendingAmount}
               value={fmt(stats?.pending_amount)}
@@ -241,6 +246,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Finance Group */}
+          {canViewFinance && <>
           <p className="kpi-group-label">
             <i className="fa-solid fa-calculator" />
             {language === 'bn' ? 'অ্যাকাউন্টস' : 'Finance'}
@@ -268,14 +274,15 @@ export default function DashboardPage() {
               href="/dashboard/finance"
             />
           </div>
+          </>}
         </div>
       )}
 
       {/* Chart + Collector Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+        {canViewFinance && <div className="lg:col-span-2">
           <RevenueChart title={t.dashboard.revenueChart} />
-        </div>
+        </div>}
 
         {/* Collector Performance */}
         {canViewReports && (

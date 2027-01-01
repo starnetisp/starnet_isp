@@ -7,6 +7,7 @@ from datetime import date
 from database import get_db
 from models.finance import FundAccount, Income, Expense, FundTransaction
 from models.activity_log import ActivityLog
+from models.customer import Customer
 from models.user import User
 from schemas.finance import (
     FundAccountCreate, FundAccountUpdate, FundAccountResponse,
@@ -83,6 +84,24 @@ def delete_account(
         raise HTTPException(400, "Cannot delete account with non-zero balance")
     db.delete(account)
     db.commit()
+
+
+def _system_entry(income: Income) -> bool:
+    """Written by a payment: it is undone from the Payments page, together with the invoice."""
+    return income.category == "subscription" and (income.description or "").startswith(("Invoice ", "Collected: "))
+
+
+def _move_money(db: Session, account_id, amount: float, note: str, income: Income, user: User):
+    """Adjust a fund balance and write the matching ledger line."""
+    account = db.query(FundAccount).filter(FundAccount.id == account_id).with_for_update().first() if account_id else None
+    if not account or not amount:
+        return
+    account.balance = round((account.balance or 0.0) + amount, 2)
+    db.add(FundTransaction(
+        account_id=account.id, transaction_type="credit" if amount > 0 else "debit", amount=abs(amount),
+        balance_after=account.balance, description=note, reference_type="income", reference_id=income.id,
+        transaction_date=date.today(), created_by=user.id, created_by_name=user.name,
+    ))
 
 
 # ── Income ────────────────────────────────────────────────────────────────────
@@ -163,8 +182,18 @@ def update_income(
     income = db.query(Income).filter(Income.id == income_id).first()
     if not income:
         raise HTTPException(404, "Income record not found")
-    for field, value in data.model_dump(exclude_none=True).items():
+    changes = data.model_dump(exclude_none=True)
+    if changes.pop("status", income.status) != income.status:
+        raise HTTPException(400, "Use Approve to change the status")
+    money = {"amount", "fund_account_id"} & changes.keys()
+    if money:
+        if _system_entry(income) or income.category == "advance_payment":
+            raise HTTPException(400, "This entry was made by a payment and its amount cannot be edited")
+        _move_money(db, income.fund_account_id, -income.amount, f"Correction of income #{income.id}", income, current_user)
+    for field, value in changes.items():
         setattr(income, field, value)
+    if money:
+        _move_money(db, income.fund_account_id, income.amount, f"Correction of income #{income.id}", income, current_user)
     db.add(ActivityLog(
         user_id=current_user.id, user_name=current_user.name,
         action="UPDATE", entity="Income", entity_id=income_id,
@@ -208,6 +237,20 @@ def delete_income(
     income = db.query(Income).filter(Income.id == income_id).first()
     if not income:
         raise HTTPException(404, "Income record not found")
+    if _system_entry(income):
+        raise HTTPException(400, "This money came from an invoice payment. Reverse it on the Payments page.")
+    if income.category == "advance_payment" and (income.description or "").startswith("Advance payment for "):
+        name = income.description[len("Advance payment for "):]
+        owners = db.query(Customer).filter(Customer.name == name).with_for_update().all()
+        if len(owners) != 1 or (owners[0].credit_balance or 0) < income.amount:
+            raise HTTPException(400, "This advance is already used, or the customer cannot be identified")
+        owners[0].credit_balance = round(owners[0].credit_balance - income.amount, 2)
+    _move_money(db, income.fund_account_id, -income.amount, f"Income #{income.id} deleted", income, current_user)
+    db.add(ActivityLog(
+        user_id=current_user.id, user_name=current_user.name,
+        action="DELETE", entity="Income", entity_id=income.id,
+        description=f"Deleted income: {income.category} ৳{income.amount:,.2f}",
+    ))
     db.delete(income)
     db.commit()
 
@@ -274,6 +317,8 @@ def update_expense(
         raise HTTPException(404, "Expense record not found")
     if expense.status == "approved":
         raise HTTPException(400, "Approved expense records cannot be modified")
+    if data.status == "approved":
+        raise HTTPException(400, "Use Approve to approve an expense")
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(expense, field, value)
     db.add(ActivityLog(

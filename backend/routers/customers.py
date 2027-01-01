@@ -1,3 +1,5 @@
+import logging
+import math
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
@@ -13,6 +15,7 @@ from models.activity_log import ActivityLog
 from models.user import User
 from schemas.customer import CustomerCreate, CustomerUpdate, CustomerResponse, CustomerListResponse, CustomerDetailResponse
 from dependencies import require_permission
+from routers.invoices import credit_applied, remove_invoice_links
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -126,9 +129,9 @@ async def get_customer_details(
         Payment.customer_id == customer_id
     ).scalar() or 0.0
 
-    current_due = db.query(func.sum(InvoiceModel.final_amount)).filter(
+    current_due = db.query(func.sum(InvoiceModel.final_amount - func.coalesce(InvoiceModel.paid_amount, 0))).filter(
         InvoiceModel.customer_id == customer_id,
-        InvoiceModel.status.in_(["unpaid", "overdue"]),
+        InvoiceModel.status.in_(["unpaid", "overdue", "partial"]),
     ).scalar() or 0.0
 
     recent_payments = (
@@ -288,7 +291,14 @@ async def delete_customer(
             detail=f"Cannot delete customer with {payment_count} payment record(s). Payment history must be preserved."
         )
 
+    # money the customer paid in advance must not vanish with the record
+    invoices = db.query(InvoiceModel).filter(InvoiceModel.customer_id == customer_id).all()
+    held = (customer.credit_balance or 0) + sum(credit_applied(i) for i in invoices if i.status != "cancelled")
+    if held > 0.005:
+        raise HTTPException(status_code=400, detail=f"Cannot delete: ৳{round(held, 2)} of this customer's advance money is on record")
+
     name = customer.name
+    remove_invoice_links(db, [i.id for i in invoices])
     db.delete(customer)
     db.commit()
     log_action(db, "DELETE", customer_id, f"Deleted customer {name}", current_user)
@@ -307,19 +317,23 @@ async def record_advance_payment(
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    amount = float(data.get("amount", 0))
+    try:
+        amount = round(float(data.get("amount", 0)), 2)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid amount")
     try:
         payment_date = date.fromisoformat(str(data.get("payment_date") or date.today()))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid payment date")
     notes = data.get("notes")
 
-    if amount <= 0:
+    if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Advance amount must be positive")
 
     try:
         from models.finance import Income, FundAccount
 
+        customer = db.query(Customer).filter(Customer.id == customer_id).with_for_update().first()
         fa = db.query(FundAccount).filter(FundAccount.is_active == True).first()
         if not fa:
             raise HTTPException(status_code=400, detail="No active fund account found")
@@ -346,6 +360,7 @@ async def record_advance_payment(
         return {"customer_id": customer.id, "credit_balance": customer.credit_balance, "amount": amount}
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+        logging.getLogger("starnet").exception("Advance payment failed")
+        raise HTTPException(status_code=500, detail="Advance payment could not be saved")

@@ -38,10 +38,11 @@ class InvoiceBase(BaseModel):
 
 
 class InvoiceCreate(InvoiceBase):
-    pass
+    model_config = {"allow_inf_nan": False}
 
 
 class InvoiceUpdate(BaseModel):
+    model_config = {"allow_inf_nan": False}
     amount: Optional[float] = None
     discount: Optional[float] = None
     late_fee: Optional[float] = None
@@ -71,6 +72,7 @@ class InvoiceListResponse(BaseModel):
 
 
 class PaymentRequest(BaseModel):
+    model_config = {"allow_inf_nan": False}
     amount: float
     payment_date: date
     payment_method: str = "cash"

@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Surface colours ─────────────────────────
+   Default (dark mode, PDF capture, paper): white and slate. */
+:root, .exporting-pdf, .print-invoice, .print-receipt {
+  --surface: 255 255 255;
+  --canvas: #f3f5f9;
+  --g50: 248 250 252;
+  --g100: 241 245 249;
+  --g200: 226 232 240;
+  --g300: 203 213 225;
+}
+/* light mode on screen: warm cream, easier on the eyes than pure white */
+@media screen {
+  html:not(.dark) {
+    --surface: 255 252 245;
+    --canvas: #f5f0e6;
+    --g50: 250 246 237;
+    --g100: 243 237 224;
+    --g200: 233 224 205;
+    --g300: 217 205 180;
+  }
+  html:not(.dark) body { background-color: var(--canvas); }
+  html:not(.dark) .swal2-popup { background: rgb(var(--surface)); }
+}
+
 * {
   @apply transition-colors duration-200;
 }
@@ -14,7 +38,7 @@ body {
 
 /* ── v2 app canvas: soft brand glow behind the content ── */
 .app-canvas {
-  background-color: #f3f5f9;
+  background-color: var(--canvas);
   background-image:
     radial-gradient(60rem 30rem at 100% -10%, rgba(227, 24, 55, 0.07), transparent 60%),
     radial-gradient(50rem 30rem at -10% 0%, rgba(59, 130, 246, 0.07), transparent 60%);
@@ -45,7 +69,7 @@ body {
 /* ── Glass Card ─────────────────────────────── */
 .glass-card {
   @apply rounded-2xl shadow-card border border-gray-200/80 dark:border-white/[0.07];
-  background-color: #ffffff;
+  background-color: rgb(var(--surface));
 }
 .dark .glass-card {
   background-color: #151f32;
@@ -235,13 +259,20 @@ body {
 }
 
 @media print {
-  @page {
-    margin: 0;
-    size: auto;
-  }
+  /* reports and lists: A4 with a margin; invoices carry their own padding */
+  @page { size: A4; margin: 12mm 10mm; }
+  @page invoice { size: A4; margin: 0; }
+  @page invoice-pair { size: A4 landscape; margin: 0; }
+  @page receipt { margin: 0; }
+  .print-invoice { page: invoice; }
+  .print-pair { page: invoice-pair; }
+  .print-pair .print-invoice { page: invoice-pair; }
+  .print-receipt { page: receipt; }
 
   .no-print { display: none !important; }
   .print-only { display: block !important; }
+  /* A4 is wider than the tablet breakpoint, so menus would otherwise land on the paper */
+  aside, nav { display: none !important; }
 
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 

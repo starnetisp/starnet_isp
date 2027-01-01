@@ -170,6 +170,8 @@ def restore_backup(
                 package_id=package_ids.get(row.get("package_id")),
                 connection_type=row.get("connection_type", "Fiber"),
                 monthly_fee=float(row.get("monthly_fee", 0)),
+                default_discount=float(row.get("default_discount") or 0),
+                credit_balance=float(row.get("credit_balance") or 0),
                 status=row.get("status", "active"),
                 joined_date=_safe_date(row.get("joined_date")),
                 notes=row.get("notes"),

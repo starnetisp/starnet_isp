@@ -213,9 +213,11 @@ async def area_collection(
             paid = inv.paid_amount or 0
             area_map[key]["collected_amount"] = round(area_map[key]["collected_amount"] + paid, 2)
             area_map[key]["due_amount"] = round(area_map[key]["due_amount"] + inv.final_amount - paid, 2)
-        else:
+        elif inv.status != "cancelled":
+            paid = inv.paid_amount or 0
             area_map[key]["due"] += 1
-            area_map[key]["due_amount"] = round(area_map[key]["due_amount"] + inv.final_amount, 2)
+            area_map[key]["collected_amount"] = round(area_map[key]["collected_amount"] + paid, 2)
+            area_map[key]["due_amount"] = round(area_map[key]["due_amount"] + inv.final_amount - paid, 2)
 
     return {
         "month_year": month_year,
@@ -327,33 +329,34 @@ async def daily_closing(
     target_date = date_param or date.today()
 
     payments = db.query(Payment).filter(Payment.payment_date == target_date).all()
-    total_in = sum(p.amount for p in payments)
     payment_count = len(payments)
 
-    try:
-        from models.finance import Expense, FundAccount
-        expenses = db.query(Expense).filter(
-            Expense.expense_date == target_date,
-            Expense.status == "approved",
-        ).all()
-        total_out = sum(e.amount for e in expenses)
+    from models.finance import Expense, FundAccount, Income
+    expenses = db.query(Expense).filter(
+        Expense.expense_date == target_date,
+        Expense.status == "approved",
+    ).all()
+    total_out = sum(e.amount for e in expenses)
 
-        cash_accounts = db.query(FundAccount).filter(FundAccount.account_type == "cash").all()
-        cash_balance = sum(a.balance or 0 for a in cash_accounts)
-    except:
-        total_out = 0.0
-        cash_balance = 0.0
-        expenses = []
+    def moved(model, column, *when):
+        return db.query(func.sum(model.amount)).filter(model.fund_account_id.isnot(None), column, *when).scalar() or 0.0
+
+    # balances are "as of now": take back what happened after the chosen day
+    balance_now = db.query(func.sum(FundAccount.balance)).scalar() or 0.0
+    closing = (balance_now
+               - moved(Income, Income.income_date > target_date)
+               + moved(Expense, Expense.expense_date > target_date, Expense.status == "approved"))
+    received = db.query(func.sum(Income.amount)).filter(Income.income_date == target_date).scalar() or 0.0
 
     return {
         "date": target_date.isoformat(),
-        "opening_balance": round(cash_balance - total_in + total_out, 2) if total_in or total_out else round(cash_balance, 2),
-        "cash_in": round(total_in, 2),
+        "opening_balance": round(closing - received + total_out, 2),
+        "cash_in": round(received, 2),
         "cash_out": round(total_out, 2),
-        "closing_balance": round(cash_balance, 2),
+        "closing_balance": round(closing, 2),
         "payment_count": payment_count,
         "expense_count": len(expenses),
-        "net_change": round(total_in - total_out, 2),
+        "net_change": round(received - total_out, 2),
     }
 
 

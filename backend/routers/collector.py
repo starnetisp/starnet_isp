@@ -14,7 +14,7 @@ from models.customer import Customer
 from models.user import User
 from models.activity_log import ActivityLog
 from dependencies import require_permission
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 router = APIRouter(prefix="/collections", tags=["Collector Workflow"])
 
@@ -29,6 +29,7 @@ class AssignmentCreate(BaseModel):
 
 
 class AssignmentUpdate(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     status: Optional[str] = None          # pending, visited, collected, failed
     collected_amount: Optional[float] = None
     collection_date: Optional[date] = None
@@ -151,47 +152,65 @@ async def update_assignment(
         raise HTTPException(status_code=403, detail="Not authorized")
 
     update_data = data.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(assignment, key, value)
+    status = update_data.get("status")
+    if status is not None and status not in ("pending", "visited", "collected", "failed"):
+        raise HTTPException(status_code=400, detail="Unknown status")
 
-    # Auto-create Payment + Income when marked as collected
-    if update_data.get("status") == "collected":
-        invoice = db.query(Invoice).filter(Invoice.id == assignment.invoice_id).first()
-        if invoice and invoice.status not in ("paid",):
-            pay_amount = assignment.collected_amount or round(invoice.final_amount - (invoice.paid_amount or 0.0), 2)
-            if pay_amount > 0:
-                coll_date = assignment.collection_date or date.today()
-                db.add(Payment(
-                    invoice_id=invoice.id,
-                    customer_id=invoice.customer_id,
-                    amount=pay_amount,
-                    payment_date=coll_date,
-                    payment_method="cash",
-                    received_by=assignment.collector_name,
-                    notes=f"Collected by {assignment.collector_name}",
-                ))
-                invoice.paid_amount = round((invoice.paid_amount or 0.0) + pay_amount, 2)
-                if invoice.paid_amount >= invoice.final_amount - 0.01:
-                    invoice.status = "paid"
-                    invoice.paid_date = coll_date
-                else:
-                    invoice.status = "partial"
-                try:
-                    from models.finance import Income, FundAccount
-                    fa = db.query(FundAccount).filter(FundAccount.is_active == True).first()
-                    db.add(Income(
-                        category="subscription",
-                        description=f"Collected: {invoice.invoice_number}",
-                        amount=pay_amount,
-                        income_date=coll_date,
-                        fund_account_id=fa.id if fa else None,
-                        status="approved",
-                        created_by_name=assignment.collector_name,
-                    ))
-                    if fa:
-                        fa.balance = (fa.balance or 0.0) + pay_amount
-                except Exception as inc_exc:
-                    logger.warning(f"Income record creation failed for invoice {invoice.id}: {inc_exc}")
+    # a collection is recorded once; to undo it, reverse the payment
+    if assignment.status == "collected":
+        if (status and status != "collected") or "collected_amount" in update_data:
+            raise HTTPException(status_code=400, detail="Already collected. Reverse the payment to change it.")
+        if "notes" in update_data:
+            assignment.notes = update_data["notes"]
+    else:
+        pay_amount = None
+        if status == "collected":
+            invoice = db.query(Invoice).filter(Invoice.id == assignment.invoice_id).with_for_update().first()
+            if not invoice or invoice.status in ("paid", "cancelled"):
+                raise HTTPException(status_code=400, detail="This invoice needs no payment")
+            remaining = round(invoice.final_amount - (invoice.paid_amount or 0.0), 2)
+            given = update_data.get("collected_amount", assignment.collected_amount)
+            pay_amount = remaining if given is None else round(given, 2)
+            if not 0 < pay_amount <= remaining + 0.01:
+                raise HTTPException(status_code=400, detail=f"Amount must be between 0 and the ৳{remaining} still due")
+
+        for key, value in update_data.items():
+            setattr(assignment, key, value)
+
+        # Auto-create Payment + Income when marked as collected
+        if pay_amount is not None:
+            coll_date = assignment.collection_date or date.today()
+            assignment.collected_amount = pay_amount
+            assignment.collection_date = coll_date
+            db.add(Payment(
+                invoice_id=invoice.id,
+                customer_id=invoice.customer_id,
+                amount=pay_amount,
+                payment_date=coll_date,
+                payment_method="cash",
+                received_by=assignment.collector_name,
+                notes=f"Collected by {assignment.collector_name}",
+            ))
+            invoice.paid_amount = round((invoice.paid_amount or 0.0) + pay_amount, 2)
+            if invoice.paid_amount >= invoice.final_amount - 0.01:
+                invoice.status = "paid"
+                invoice.paid_date = coll_date
+            else:
+                invoice.status = "partial"
+            from models.finance import Income, FundAccount
+            fa = db.query(FundAccount).filter(FundAccount.is_active == True).first()
+            db.add(Income(
+                category="subscription",
+                description=f"Collected: {invoice.invoice_number}",
+                amount=pay_amount,
+                income_date=coll_date,
+                fund_account_id=fa.id if fa else None,
+                status="approved",
+                created_by=current_user.id,
+                created_by_name=assignment.collector_name,
+            ))
+            if fa:
+                fa.balance = round((fa.balance or 0.0) + pay_amount, 2)
 
     db.commit()
     db.refresh(assignment)

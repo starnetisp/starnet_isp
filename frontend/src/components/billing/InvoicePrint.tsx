@@ -9,7 +9,8 @@ import { qrDataUrl } from '@/lib/qr';
 
 interface Props {
   invoice: Invoice;
-  mode?: 'a4' | 'pos';
+  /** a5 = two small copies (customer + office) on one A4 sheet */
+  mode?: 'a4' | 'a5' | 'pos';
   settings?: Parameters<typeof toCompany>[0];
 }
 
@@ -62,15 +63,17 @@ export default function InvoicePrint({ invoice, mode = 'a4', settings }: Props) 
 
   const cell: CSSProperties = { padding: pos ? '4px 2px' : '9px 12px', borderBottom: `1px solid ${LINE}`, verticalAlign: 'top' };
 
-  return (
+  const sheet = (copy?: string) => (
     <div
-      id="invoice-print"
-      className={`${pos ? 'print-receipt' : 'print-invoice'} print-only`}
+      className={pos ? 'print-receipt' : 'print-invoice'}
+      data-sheet
       style={{
         background: '#fff', color: '#0f172a', fontSize: pos ? '8.5pt' : '10.5pt', lineHeight: 1.45,
         padding: pos ? '5mm' : '14mm 15mm',
+        ...(copy ? { width: '210mm', margin: 0, zoom: 0.705 } : null),
       }}
     >
+      {copy && <div style={{ ...label, textAlign: 'right', marginBottom: 4 }}>{copy}</div>}
       {/* Letterhead */}
       <div style={{ display: 'flex', flexDirection: pos ? 'column' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: pos ? 4 : 18, paddingBottom: 10, borderBottom: `3px solid ${RED}`, textAlign: pos ? 'center' : 'left' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -183,6 +186,18 @@ export default function InvoicePrint({ invoice, mode = 'a4', settings }: Props) 
         <div style={{ fontWeight: 800, color: '#0f172a' }}>Thank you for choosing {company.name}!</div>
         <div>This is a computer generated {isPaid ? 'receipt' : 'invoice'}.</div>
         <div>Developer: SUMON • Powered by ABO Enterprise</div>
+      </div>
+    </div>
+  );
+
+  if (mode !== 'a5') return <div id="invoice-print" className="print-only">{sheet()}</div>;
+
+  return (
+    <div id="invoice-print" className="print-pair print-only" style={{ width: '297mm', background: '#fff' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        {sheet('Customer copy')}
+        <div style={{ borderLeft: '1px dashed #94a3b8', height: '208mm' }} />
+        {sheet('Office copy')}
       </div>
     </div>
   );

@@ -17,20 +17,44 @@ from dependencies import require_permission
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
 
 
-def generate_invoice_number(db: Session) -> str:
-    from models.settings import ISPSettings
+def last_invoice_sequence(db: Session) -> int:
+    """Highest number used so far. Counting rows would reuse a number after a deletion."""
     from sqlalchemy import text as _sql
     # Serialize with a Postgres advisory lock to prevent duplicate numbers under concurrency.
-    # SQLite (dev) silently skips this.
-    try:
+    if db.get_bind().dialect.name == "postgresql":
         db.execute(_sql("SELECT pg_advisory_xact_lock(7654321)"))
-    except Exception:
-        pass
+    highest = 0
+    for (number,) in db.query(Invoice.invoice_number).all():
+        tail = (number or "").rsplit("-", 1)[-1]
+        if tail.isdigit():
+            highest = max(highest, int(tail))
+    return highest
+
+
+def invoice_number_for(db: Session, sequence: int) -> str:
+    from models.settings import ISPSettings
     cfg = db.query(ISPSettings).filter(ISPSettings.id == 1).first()
     prefix = (cfg.invoice_prefix if cfg else None) or "INV"
-    year = date.today().year
-    count = db.query(Invoice).count() + 1
-    return f"{prefix}-{year}-{str(count).zfill(4)}"
+    return f"{prefix}-{date.today().year}-{str(sequence).zfill(4)}"
+
+
+def generate_invoice_number(db: Session) -> str:
+    return invoice_number_for(db, last_invoice_sequence(db) + 1)
+
+
+def credit_applied(invoice: Invoice) -> float:
+    """Advance money that was used up by this invoice."""
+    payable = invoice.amount - (invoice.discount or 0) + (invoice.late_fee or 0)
+    return max(0.0, round(payable - invoice.final_amount, 2))
+
+
+def remove_invoice_links(db: Session, invoice_ids: list) -> None:
+    """Rows that point at an invoice; Postgres refuses the delete while they exist."""
+    from models.collection import CollectionAssignment
+    if not invoice_ids:
+        return
+    for model in (DiscountHistory, CollectionAssignment):
+        db.query(model).filter(model.invoice_id.in_(invoice_ids)).delete(synchronize_session=False)
 
 
 def _auto_mark_overdue(db: Session) -> None:
@@ -62,13 +86,13 @@ def _auto_mark_overdue(db: Session) -> None:
     late_fee_pct = (cfg.late_fee_pct if cfg else None) or 0.0
 
     newly_overdue = db.query(Invoice).filter(
-        Invoice.status == "unpaid",
+        Invoice.status.in_(["unpaid", "partial"]),
         Invoice.due_date < today,
     ).all()
 
     for inv in newly_overdue:
         inv.status = "overdue"
-        if late_fee_pct > 0 and (inv.late_fee or 0) == 0:
+        if late_fee_pct > 0 and (inv.late_fee or 0) == 0 and not (inv.paid_amount or 0):
             fee = round(inv.amount * late_fee_pct / 100, 2)
             # add the fee on top of final_amount so applied advance credit is kept
             inv.late_fee = fee
@@ -144,6 +168,11 @@ async def create_invoice(
 
     if data.amount < 0 or data.discount < 0 or data.discount > data.amount:
         raise HTTPException(status_code=400, detail="Invalid amount or discount")
+    existing = db.query(Invoice.invoice_number).filter(
+        Invoice.customer_id == customer.id, Invoice.month_year == data.month_year, Invoice.status != "cancelled",
+    ).first()
+    if existing:
+        raise HTTPException(status_code=409, detail=f"{customer.name} already has invoice {existing[0]} for {data.month_year}")
     payable = round(data.amount - data.discount + (data.late_fee or 0), 2)
     credit_used = round(min(float(customer.credit_balance or 0), payable), 2)
     final_amount = round(payable - credit_used, 2)
@@ -203,6 +232,7 @@ async def bulk_generate_invoices(
 
     created = 0
     skipped = 0
+    sequence = last_invoice_sequence(db)  # read once, not once per customer
 
     for customer in customers:
         existing = db.query(Invoice).filter(
@@ -221,7 +251,7 @@ async def bulk_generate_invoices(
             customer.credit_balance = round(float(customer.credit_balance or 0) - credit_used, 2)
         invoice = Invoice(
             customer_id=customer.id,
-            invoice_number=generate_invoice_number(db),
+            invoice_number=invoice_number_for(db, sequence + created + 1),
             amount=amount,
             discount=discount,
             final_amount=final_amount,
@@ -270,18 +300,49 @@ async def update_invoice(
 
     update_data = data.model_dump(exclude_unset=True)
     reason = update_data.pop("reason", None)
+    paid = invoice.paid_amount or 0.0
+    customer = db.query(Customer).filter(Customer.id == invoice.customer_id).first()
+
+    # "paid" only ever comes from money received; the one manual change allowed is cancelling
+    status = update_data.pop("status", None)
+    if status and status != invoice.status:
+        if status != "cancelled" or paid > 0 or invoice.status == "paid":
+            raise HTTPException(status_code=400, detail="Only an unpaid invoice can be cancelled; payments set the other states")
+        customer.credit_balance = round(float(customer.credit_balance or 0) + credit_applied(invoice), 2)
+        invoice.final_amount = round(invoice.amount - (invoice.discount or 0) + (invoice.late_fee or 0), 2)
+        invoice.status = "cancelled"
 
     # Track discount changes for history
     old_discount = invoice.discount
 
-    if "amount" in update_data or "discount" in update_data or "late_fee" in update_data:
+    if {"amount", "discount", "late_fee"} & update_data.keys():
+        # a bill settled purely by advance credit can still be corrected; one with money received cannot
+        if invoice.status == "cancelled" or (invoice.status == "paid" and paid > 0):
+            raise HTTPException(status_code=400, detail="A paid or cancelled invoice cannot be re-priced")
         amount = update_data.get("amount", invoice.amount)
         discount = update_data.get("discount", invoice.discount)
         late_fee = update_data.get("late_fee", invoice.late_fee or 0)
-        if amount < 0 or discount < 0 or discount > amount or late_fee < 0:
+        if None in (amount, discount, late_fee) or amount < 0 or discount < 0 or discount > amount or late_fee < 0:
             raise HTTPException(status_code=400, detail="Invalid amount, discount or late fee")
-        credit_used = max(0.0, round(invoice.amount - invoice.discount + (invoice.late_fee or 0) - invoice.final_amount, 2))
-        update_data["final_amount"] = max(0.0, round(amount - discount + late_fee - credit_used, 2))
+        used = credit_applied(invoice)
+        payable = round(amount - discount + late_fee, 2)
+        keep = round(min(used, payable), 2)
+        final = round(payable - keep, 2)
+        if final < paid - 0.01:
+            raise HTTPException(status_code=400, detail=f"৳{paid} is already paid; the total cannot go below it")
+        if used > keep:  # the part of the advance no longer needed goes back to the customer
+            customer.credit_balance = round(float(customer.credit_balance or 0) + used - keep, 2)
+        update_data["final_amount"] = final
+        if final - paid <= 0.01:
+            invoice.status = "paid"
+            invoice.paid_date = date.today()
+        elif invoice.status == "paid":
+            invoice.status = "unpaid"
+            invoice.paid_date = None
+
+    new_due = update_data.get("due_date")
+    if new_due and invoice.status == "overdue" and new_due >= date.today():
+        invoice.status = "partial" if paid > 0 else "unpaid"
 
     for key, value in update_data.items():
         setattr(invoice, key, value)
@@ -311,11 +372,13 @@ async def pay_invoice(
     current_user: User = Depends(require_permission("payments", "create")),
     db: Session = Depends(get_db),
 ):
-    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).with_for_update().first()
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     if invoice.status == "paid":
         raise HTTPException(status_code=400, detail="Invoice already paid")
+    if invoice.status == "cancelled":
+        raise HTTPException(status_code=400, detail="Invoice is cancelled")
 
     remaining = round(invoice.final_amount - (invoice.paid_amount or 0.0), 2)
     if data.amount <= 0:
@@ -414,6 +477,15 @@ async def delete_invoice(
         raise HTTPException(status_code=400, detail="Cannot delete a paid invoice")
     if db.query(Payment).filter(Payment.invoice_id == invoice_id).first():
         raise HTTPException(status_code=400, detail="Cannot delete invoice with payment records")
+    used = 0.0 if invoice.status == "cancelled" else credit_applied(invoice)
+    if used > 0 and invoice.customer:
+        invoice.customer.credit_balance = round(float(invoice.customer.credit_balance or 0) + used, 2)
+    db.add(ActivityLog(
+        action="DELETE", entity="Invoice", entity_id=invoice.id,
+        description=f"Invoice {invoice.invoice_number} deleted" + (f", advance ৳{used} returned" if used else ""),
+        user_id=current_user.id, user_name=current_user.name,
+    ))
+    remove_invoice_links(db, [invoice.id])
     db.delete(invoice)
     db.commit()
     return {"message": "Invoice deleted"}

@@ -93,7 +93,7 @@ function columnName(i: number): string {
 }
 
 // style ids match the order of <cellXfs> below
-const S = { company: 1, sub: 2, title: 3, head: 4, cell: 5, number: 6, totalLabel: 7, totalNumber: 8 };
+const S = { company: 1, sub: 2, title: 3, head: 4, cell: 5, number: 6, totalLabel: 7, totalNumber: 8, bandCell: 9, bandNumber: 10 };
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -106,27 +106,30 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
 <font><b/><sz val="10"/><name val="Calibri"/></font>
 </fonts>
-<fills count="4">
+<fills count="5">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FF0B1220"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFDE8EB"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
 </fills>
 <borders count="2">
 <border><left/><right/><top/><bottom/><diagonal/></border>
 <border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="9">
+<cellXfs count="11">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right"/></xf>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
 <xf numFmtId="164" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 </cellXfs>
 </styleSheet>`;
 
@@ -165,13 +168,14 @@ export function buildXlsx(spec: SheetSpec): Uint8Array {
   r += 2;
   const headRow = r;
   push(headers.map((h, i) => cell(i, h, S.head)).join(''), 20);
-  for (const row of rows) {
+  rows.forEach((row, index) => {
+    const band = index % 2 === 1;
     r++;
     push(headers.map((_, i) => {
       const v = row[i] ?? '';
-      return cell(i, v, typeof v === 'number' ? S.number : S.cell);
+      return cell(i, v, typeof v === 'number' ? (band ? S.bandNumber : S.number) : (band ? S.bandCell : S.cell));
     }).join(''));
-  }
+  });
   const lastDataRow = r;
   if (spec.totals) {
     r++;
@@ -194,7 +198,7 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<me
 <printOptions horizontalCentered="1"/>
 <pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.2" footer="0.3"/>
 <pageSetup paperSize="9" orientation="${cols > 6 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>
-<headerFooter><oddFooter>&amp;L&amp;8${esc((letterhead[0] ?? '').replace(/&/g, '&&'))}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>
+<headerFooter><oddFooter>&amp;L&amp;8${esc((letterhead[0] ?? '').replace(/&/g, '&&'))}&amp;C&amp;8Developer: SUMON | Powered by ABO Enterprise&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>
 ${spec.logo ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
 

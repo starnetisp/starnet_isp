@@ -21,7 +21,7 @@ export default function InvoiceDetailPage() {
   const t = language === 'bn' ? bn : en;
   const qc = useQueryClient();
   const [payOpen, setPayOpen] = useState(false);
-  const [printMode, setPrintMode] = useState<'a4' | 'pos'>('a4');
+  const [printMode, setPrintMode] = useState<'a4' | 'a5' | 'pos'>('a5');
   const [tabDiscount, setTabDiscount] = useState(false);
   const [editDiscount, setEditDiscount] = useState(false);
   const [newDiscount, setNewDiscount] = useState('');
@@ -98,7 +98,7 @@ export default function InvoiceDetailPage() {
           <div className="flex items-center gap-2 ml-auto flex-wrap">
             {/* Print mode toggle */}
             <div className="flex rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden text-xs font-bold">
-              {(['a4', 'pos'] as const).map((m) => (
+              {(['a5', 'a4', 'pos'] as const).map((m) => (
                 <button key={m} onClick={() => setPrintMode(m)}
                   className={`px-3 py-2 transition-colors ${printMode === m ? 'bg-brandRed text-white' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
                   {m.toUpperCase()}

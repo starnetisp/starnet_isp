@@ -1,3 +1,4 @@
+import { checkConnection, connectionState } from './connection';
 import axios from 'axios';
 import { enqueueOffline } from './offlineQueue';
 import { useAppStore } from '@/store/store';
@@ -48,6 +49,7 @@ function attachAuthHeader(config: { headers?: Record<string, unknown> }, token: 
 }
 
 api.interceptors.request.use((config) => {
+  (config as any)._sentCutOff ??= typeof navigator !== 'undefined' && (!navigator.onLine || connectionState() !== 'online');
   const token = getStoredToken();
   if (token) attachAuthHeader(config, token);
   return config;
@@ -57,6 +59,12 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const config = error.config as (typeof error.config & { _authRetry?: boolean; _retryCount?: number }) | undefined;
+
+    // validation errors arrive as a list; screens expect one readable sentence
+    const detail = error.response?.data?.detail;
+    if (Array.isArray(detail)) {
+      error.response.data.detail = detail.map((d: any) => `${d.loc?.[d.loc.length - 1] ?? ''}: ${d.msg}`).join(', ');
+    }
 
     if (error.response?.status === 401 && typeof window !== 'undefined' && config) {
       const url = config.url || '';
@@ -100,11 +108,13 @@ api.interceptors.response.use(
     if (typeof window !== 'undefined' && config) {
       const isOffline = !navigator.onLine;
       const isNetworkError = !error.response;
+      // no answer to a request sent while connected: it may have reached the server, so never replay it
+      if (isNetworkError) checkConnection();
       const isServiceUnavailable = error.response?.status === 502 || error.response?.status === 503;
       const method = (config.method || '').toUpperCase();
       const isMutation = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
 
-      if ((isOffline || isNetworkError || isServiceUnavailable) && isMutation) {
+      if (((isNetworkError && (isOffline || (config as any)._sentCutOff)) || isServiceUnavailable) && isMutation) {
         const token = getStoredToken() || '';
         const baseURL = (config.baseURL || API_URL).replace(/\/$/, '');
         const path = config.url || '';
