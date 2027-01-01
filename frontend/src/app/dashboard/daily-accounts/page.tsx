@@ -4,16 +4,17 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import ExportButtons from '@/components/ui/ExportButtons';
 
 type Tab = 'cashbook' | 'closing';
 
 export default function DailyAccountsPage() {
   const { language } = useAppStore();
   const [tab, setTab] = useState<Tab>('cashbook');
-  const [dailyDate, setDailyDate] = useState(new Date().toISOString().slice(0, 10));
-  const [closingDate, setClosingDate] = useState(new Date().toISOString().slice(0, 10));
+  const [dailyDate, setDailyDate] = useState(localDate());
+  const [closingDate, setClosingDate] = useState(localDate());
 
   const fmt = (n?: number | null) => formatCurrency(n ?? 0, language);
 
@@ -57,10 +58,18 @@ export default function DailyAccountsPage() {
       {/* Cash Book Tab */}
       {tab === 'cashbook' && (
         <div className="space-y-4">
-          <div className="glass-card p-4 flex items-center gap-3">
+          <div className="glass-card p-4 flex flex-wrap items-center gap-3">
             <label className="text-sm font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap">Date:</label>
             <input type="date" className="form-input max-w-[200px]" value={dailyDate}
               onChange={e => setDailyDate(e.target.value)} />
+            <div className="ml-auto">
+              <ExportButtons
+                name={`cash-book-${dailyDate}`}
+                title={`Cash Book ${dailyDate}`}
+                headers={['Invoice Ref', 'Method', 'Received By', 'Amount']}
+                rows={(dailyData?.payments ?? []).map((p: any) => [`#${p.invoice_id}`, p.payment_method, p.received_by ?? '', p.amount])}
+              />
+            </div>
           </div>
           {loadingDaily ? (
             <div className="flex items-center justify-center h-32"><i className="fa-solid fa-spinner fa-spin text-brandRed text-2xl" /></div>
@@ -136,10 +145,26 @@ export default function DailyAccountsPage() {
       {/* Daily Closing Tab */}
       {tab === 'closing' && (
         <div className="space-y-4">
-          <div className="glass-card p-4 flex items-center gap-3">
+          <div className="glass-card p-4 flex flex-wrap items-center gap-3">
             <label className="text-sm font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap">Date:</label>
             <input type="date" className="form-input max-w-[200px]" value={closingDate}
               onChange={e => setClosingDate(e.target.value)} />
+            <div className="ml-auto">
+              <ExportButtons
+                name={`daily-closing-${closingDate}`}
+                title={`Daily Closing ${closingDate}`}
+                headers={['Particular', 'Value']}
+                rows={closingData ? [
+                  ['Opening Balance', closingData.opening_balance],
+                  ['Cash In', closingData.cash_in],
+                  ['Cash Out', closingData.cash_out],
+                  ['Closing Balance', closingData.closing_balance],
+                  ['Payments Collected (count)', closingData.payment_count],
+                  ['Expenses Recorded (count)', closingData.expense_count],
+                  ['Net Change', closingData.net_change],
+                ] : []}
+              />
+            </div>
           </div>
           {loadingClosing ? (
             <div className="flex items-center justify-center h-32"><i className="fa-solid fa-spinner fa-spin text-brandRed text-2xl" /></div>

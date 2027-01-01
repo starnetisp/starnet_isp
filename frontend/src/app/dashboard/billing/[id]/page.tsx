@@ -10,7 +10,7 @@ import bn from '@/i18n/bn';
 import InvoicePrint from '@/components/billing/InvoicePrint';
 import PaymentModal from '@/components/payments/PaymentModal';
 import { StatusBadge } from '@/components/ui/Badge';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { formatDate, formatCurrency, downloadElementPDF } from '@/lib/utils';
 import type { Invoice } from '@/types';
 
 export default function InvoiceDetailPage() {
@@ -33,7 +33,7 @@ export default function InvoiceDetailPage() {
     enabled: !!id,
   });
 
-  const { data: settings } = useQuery<{ company_name?: string; company_address?: string; company_phone?: string }>({
+  const { data: settings } = useQuery<Record<string, string | null>>({
     queryKey: ['isp-settings'],
     queryFn: async () => (await api.get('/settings')).data,
     staleTime: 300_000,
@@ -66,28 +66,10 @@ export default function InvoiceDetailPage() {
   const handlePrint = () => window.print();
 
   const handleDownloadPdf = async () => {
-    if (!invoice) return;
+    const el = document.getElementById('invoice-print');
+    if (!invoice || !el) return;
     try {
-      const html2pdf = (await import('html2pdf.js' as any)).default;
-      const el = document.getElementById('invoice-print');
-      if (!el) return;
-      el.classList.remove('print-only');
-      el.classList.add('block');
-      const posHeight = Math.max(120, Math.ceil(el.scrollHeight * 0.264583) + 10);
-      await html2pdf().set({
-        margin: printMode === 'pos' ? [2, 2, 2, 2] : 10,
-        filename: `${invoice.invoice_number}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: {
-          unit: 'mm',
-          format: printMode === 'pos' ? [80, posHeight] : 'a4',
-          orientation: 'portrait',
-        },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-      }).from(el).save();
-      el.classList.add('print-only');
-      el.classList.remove('block');
+      await downloadElementPDF(el, invoice.invoice_number, printMode);
     } catch {
       window.print();
     }

@@ -7,7 +7,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { PaymentMethodBadge } from '@/components/ui/Badge';
 import type { Payment, ApiListResponse } from '@/types';
@@ -88,15 +88,15 @@ export default function PaymentsPage() {
 
   const handleExportCSV = () => {
     const rows = getExportRows().map(r => r.map(String));
-    downloadCSV(`payments-${new Date().toISOString().slice(0, 10)}.csv`, [exportHeaders, ...rows]);
+    downloadCSV(`payments-${localDate()}.csv`, [exportHeaders, ...rows]);
   };
 
   const handleExportXLSX = () => {
-    downloadXLSX(`payments-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Payments');
+    downloadXLSX(`payments-${localDate()}`, exportHeaders, getExportRows(), 'Payments');
   };
 
   const handleExportPDF = () => {
-    downloadPDF(`payments-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Payments');
+    downloadPDF(`payments-${localDate()}`, exportHeaders, getExportRows(), 'Payments');
   };
 
   return (

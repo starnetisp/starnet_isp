@@ -48,7 +48,7 @@ export function getActionColor(action: string): string {
 }
 
 export function getCurrentMonthYear(): string {
-  return new Date().toISOString().slice(0, 7);
+  return localDate().slice(0, 7);
 }
 
 export function timeAgo(dateStr: string): string {
@@ -65,6 +65,11 @@ export function timeAgo(dateStr: string): string {
   return formatDate(dateStr);
 }
 
+/** Today as YYYY-MM-DD in the user's own time zone (toISOString() would give the UTC day). */
+export function localDate(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function printElement(elementId: string): void {
   window.print();
 }
@@ -73,93 +78,4 @@ export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-export async function downloadXLSX(
-  filename: string,
-  headers: string[],
-  rows: (string | number | null | undefined)[][],
-  sheetName = 'Data'
-): Promise<void> {
-  const XLSX = await import('xlsx');
-  const cleanRows = rows.map(row => row.map(cell => (cell === null || cell === undefined ? '' : cell)));
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...cleanRows]);
-  ws['!cols'] = headers.map((h, i) => ({
-    wch: Math.max(h.length, ...cleanRows.map(r => String(r[i] ?? '').length), 10),
-  }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, sheetName);
-  XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
-}
-
-export function downloadCSV(filename: string, rows: string[][]): void {
-  const BOM = '﻿';
-  const csv = rows.map((row) =>
-    row.map((cell) => {
-      const s = String(cell ?? '').replace(/"/g, '""');
-      return /[",\n\r]/.test(s) ? `"${s}"` : s;
-    }).join(',')
-  ).join('\r\n');
-  const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-// Rows are drawn by the browser and placed as images so Bangla text and the taka sign render correctly.
-// One canvas per page keeps long lists within the browser's canvas size limit.
-export async function downloadPDF(
-  filename: string,
-  headers: string[],
-  rows: (string | number | null | undefined)[][],
-  title = 'Report'
-): Promise<void> {
-  const html2canvas = (await import('html2canvas')).default;
-  const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const margin = 8;
-  const maxW = pdf.internal.pageSize.getWidth() - margin * 2;
-  const maxH = pdf.internal.pageSize.getHeight() - margin * 2;
-  const perPage = 22;
-  const pages = Math.max(1, Math.ceil(rows.length / perPage));
-
-  // Tailwind's `img { display: block }` shifts html2canvas text baselines downwards.
-  const fix = document.createElement('style');
-  fix.textContent = 'img { display: inline-block !important; }';
-  document.head.appendChild(fix);
-  try {
-    for (let page = 0; page < pages; page++) {
-      const box = document.createElement('div');
-      box.style.cssText = 'position:fixed;left:-10000px;top:0;width:1120px;padding:8px;background:#fff;color:#111;font:12px sans-serif';
-      const add = (parent: HTMLElement, tag: string, text: string, css: string) => {
-        const el = document.createElement(tag);
-        el.textContent = text; // textContent: customer data is never parsed as HTML
-        el.style.cssText = css;
-        parent.appendChild(el);
-        return el;
-      };
-      add(box, 'div', `StarNet — ${title}`, 'font-size:18px;font-weight:700;color:#E31837');
-      add(box, 'div', `${new Date().toLocaleDateString('en-GB')} · ${rows.length} records · page ${page + 1}/${pages}`, 'margin:2px 0 8px;color:#555');
-      const table = add(box, 'table', '', 'width:100%;border-collapse:collapse');
-      const head = add(table, 'tr', '', '');
-      headers.forEach((h) => add(head, 'th', h, 'border:1px solid #bbb;padding:5px;text-align:left;background:#f1f5f9'));
-      rows.slice(page * perPage, (page + 1) * perPage).forEach((row) => {
-        const tr = add(table, 'tr', '', '');
-        row.forEach((cell) => add(tr, 'td', String(cell ?? ''), 'border:1px solid #ddd;padding:5px;vertical-align:top'));
-      });
-      document.body.appendChild(box);
-      try {
-        const canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff' });
-        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
-        if (page > 0) pdf.addPage();
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, canvas.width * ratio, canvas.height * ratio);
-      } finally {
-        box.remove();
-      }
-    }
-  } finally {
-    fix.remove();
-  }
-  pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
-}
+export { downloadCSV, downloadElementPDF, downloadPDF, downloadXLSX } from './exports';

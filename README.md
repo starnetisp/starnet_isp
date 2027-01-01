@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11+-3776ab.svg?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-20.0+-339933.svg?style=flat-square)
@@ -309,9 +309,9 @@ We welcome contributions from the community! Please:
 
 ## 📞 Contact & Attribution
 
-**Developer**: [Mumain Ahmed Sumon](https://mumainsumon.netlify.app)  
-**Organization**: ABO Enterprise  
-**Version**: v1.0.0  
+**Developer**: [Mumain Ahmed Sumon](https://mumain.aboenterprise.com)  
+**Organization**: [ABO Enterprise](https://www.aboenterprise.com)  
+**Version**: v2.0.0  
 **License**: MIT  
 **Status**: Production Ready ✅
 

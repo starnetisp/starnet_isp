@@ -61,11 +61,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <ThemeApplier />
       {children}
       <Toaster
-        position="top-right"
+        position="top-center"
         toastOptions={{
-          duration: 3000,
+          duration: 4000,
           style: {
-            borderRadius: '12px',
+            borderRadius: '14px',
+            padding: '12px 16px',
+            maxWidth: '92vw',
+            boxShadow: '0 16px 40px -16px rgba(15,23,42,0.35)',
             fontWeight: '600',
             fontSize: '14px',
           },

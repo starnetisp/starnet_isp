@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import { swalSuccess, swalError } from '@/lib/swal';
 import type { SMSLog, SMSTemplate, Customer } from '@/types';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -271,7 +271,7 @@ export default function SMSLogsPage() {
     <div className="space-y-5 fade-in">
       <Breadcrumb items={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Admin' }, { label: 'SMS Logs' }]} />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-wrap flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-gray-900 dark:text-white">SMS Logs</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -279,7 +279,7 @@ export default function SMSLogsPage() {
             {data?.total ?? 0} messages logged
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
           <button
             onClick={() => setComposeOpen(true)}
             className="btn-primary flex items-center gap-2"
@@ -290,21 +290,21 @@ export default function SMSLogsPage() {
           <button onClick={() => {
             const headers = ['Recipient', 'Type', 'Message', 'Status', 'Sent By', 'Date'];
             const rows = (data?.items ?? []).map(l => [l.recipient, TYPE_LABELS[l.sms_type] ?? l.sms_type, l.message, l.status, l.sent_by_name ?? '', l.created_at ? new Date(l.created_at).toLocaleString() : '']);
-            downloadCSV(`sms-logs-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+            downloadCSV(`sms-logs-${localDate()}.csv`, [headers, ...rows]);
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
             <i className="fa-solid fa-file-csv" /> CSV
           </button>
           <button onClick={() => {
             const headers = ['Recipient', 'Type', 'Message', 'Status', 'Sent By', 'Date'];
             const rows = (data?.items ?? []).map(l => [l.recipient, TYPE_LABELS[l.sms_type] ?? l.sms_type, l.message, l.status, l.sent_by_name ?? '', l.created_at ? new Date(l.created_at).toLocaleString() : '']);
-            downloadXLSX(`sms-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'SMS Logs');
+            downloadXLSX(`sms-logs-${localDate()}`, headers, rows, 'SMS Logs');
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <i className="fa-solid fa-file-excel" /> Excel
           </button>
           <button onClick={() => {
             const headers = ['Recipient', 'Type', 'Message', 'Status', 'Sent By', 'Date'];
             const rows = (data?.items ?? []).map(l => [l.recipient, TYPE_LABELS[l.sms_type] ?? l.sms_type, l.message, l.status, l.sent_by_name ?? '', l.created_at ? new Date(l.created_at).toLocaleString() : '']);
-            downloadPDF(`sms-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'SMS Logs');
+            downloadPDF(`sms-logs-${localDate()}`, headers, rows, 'SMS Logs');
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
             <i className="fa-solid fa-file-pdf" /> PDF
           </button>

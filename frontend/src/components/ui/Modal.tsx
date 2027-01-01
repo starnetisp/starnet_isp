@@ -95,7 +95,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md', i
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-md" onClick={handleClose} aria-hidden="true" />
       <div
         ref={dialogRef}
         className={`relative w-full ${sizeMap[size]} glass-card shadow-2xl fade-in max-h-[92vh] sm:max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl`}

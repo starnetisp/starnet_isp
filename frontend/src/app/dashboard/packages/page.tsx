@@ -8,7 +8,7 @@ import Modal from '@/components/ui/Modal';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import type { Package } from '@/types';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
@@ -87,7 +87,7 @@ export default function PackagesPage() {
           <button onClick={() => {
             const headers = ['Name', 'Speed', 'Monthly Fee', 'Description', 'Active'];
             const rows = (packages ?? []).map(p => [p.name, p.speed, String(p.monthly_fee), p.description || '', p.is_active ? 'Yes' : 'No']);
-            downloadCSV(`packages-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+            downloadCSV(`packages-${localDate()}.csv`, [headers, ...rows]);
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors whitespace-nowrap"
             title="Export CSV">
             <i className="fa-solid fa-file-csv" /> CSV
@@ -95,7 +95,7 @@ export default function PackagesPage() {
           <button onClick={() => {
             const headers = ['Name', 'Speed', 'Monthly Fee', 'Description', 'Active'];
             const rows = (packages ?? []).map(p => [p.name, p.speed, p.monthly_fee, p.description || '', p.is_active ? 'Yes' : 'No']);
-            downloadXLSX(`packages-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Packages');
+            downloadXLSX(`packages-${localDate()}`, headers, rows, 'Packages');
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap"
             title="Export Excel">
             <i className="fa-solid fa-file-excel" /> Excel
@@ -103,7 +103,7 @@ export default function PackagesPage() {
           <button onClick={() => {
             const headers = ['Name', 'Speed', 'Monthly Fee', 'Description', 'Active'];
             const rows = (packages ?? []).map(p => [p.name, p.speed, p.monthly_fee, p.description || '', p.is_active ? 'Yes' : 'No']);
-            downloadPDF(`packages-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Packages');
+            downloadPDF(`packages-${localDate()}`, headers, rows, 'Packages');
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors whitespace-nowrap"
             title="Export Excel">
             <i className="fa-solid fa-file-pdf" /> PDF

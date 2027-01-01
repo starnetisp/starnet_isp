@@ -11,7 +11,6 @@ import RevenueChart from '@/components/dashboard/RevenueChart';
 import { formatCurrency, formatDate, getPaymentMethodColor, getActionColor, timeAgo } from '@/lib/utils';
 import type { DashboardStats, Payment, ActivityLog } from '@/types';
 import Link from 'next/link';
-import Breadcrumb from '@/components/ui/Breadcrumb';
 
 interface CollectorEntry {
   collector_id: number;
@@ -30,7 +29,8 @@ type DateRange = 'today' | 'week' | 'month' | 'lastMonth' | 'custom';
 
 function getDateRangeDates(range: DateRange, customFrom: string, customTo: string): { from_date?: string; to_date?: string } {
   const now = new Date();
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  // local calendar date — toISOString() is UTC and gives yesterday before 6 am in Bangladesh
+  const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (range === 'today') return { from_date: fmt(now), to_date: fmt(now) };
   if (range === 'week') {
     const start = new Date(now); start.setDate(now.getDate() - now.getDay());
@@ -53,7 +53,7 @@ export default function DashboardPage() {
   const { language, user, hasPermission } = useAppStore();
   const t = language === 'bn' ? bn : en;
 
-  const [dateRange, setDateRange] = useState<DateRange>('month');
+  const [dateRange, setDateRange] = useState<DateRange>('today');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
 
@@ -91,6 +91,9 @@ export default function DashboardPage() {
   });
 
   const fmt = (n?: number) => formatCurrency(n ?? 0, language);
+  const rangeTitle = (language === 'bn'
+    ? { today: 'আজকের আদায়', week: 'এই সপ্তাহের আদায়', month: 'এই মাসের আদায়', lastMonth: 'গত মাসের আদায়', custom: 'বাছাই করা সময়ের আদায়' }
+    : { today: "Today's Collection", week: "This Week's Collection", month: "This Month's Collection", lastMonth: "Last Month's Collection", custom: 'Collection in Range' })[dateRange];
   const netPositive = (stats?.net_profit ?? 0) >= 0;
 
   const collectorBarColor = (rate: number) =>
@@ -100,55 +103,61 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 fade-in">
-      <Breadcrumb items={[{ label: 'Dashboard' }]} />
-      {/* Welcome */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black text-brandDark dark:text-white">
-            {t.dashboard.welcome}, {user?.name?.split(' ')[0]} 👋
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            {new Date().toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', {
-              weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-            })}
-          </p>
+      {/* Welcome hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-brandNavy text-white p-5 sm:p-7 shadow-xl">
+        <div aria-hidden="true" className="absolute -top-24 -right-16 w-72 h-72 rounded-full bg-brandRed/40 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-28 left-1/4 w-72 h-72 rounded-full bg-blue-600/25 blur-3xl" />
+        <div className="relative flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+              {t.dashboard.welcome}, {user?.name?.split(' ')[0]} 👋
+            </h1>
+            <p className="text-sm text-slate-300 mt-1">
+              {new Date().toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+              })}
+            </p>
+          </div>
+          <div className="dark flex items-center gap-1.5 flex-wrap">
+            {(['today', 'week', 'month', 'lastMonth', 'custom'] as DateRange[]).map((r) => (
+              <button key={r} onClick={() => setDateRange(r)} aria-pressed={dateRange === r}
+                className={`tab-btn ${dateRange === r ? 'tab-btn-active' : 'bg-white/10 text-slate-200 hover:bg-white/20'}`}>
+                {(language === 'bn'
+                  ? { today: 'আজ', week: 'এই সপ্তাহ', month: 'এই মাস', lastMonth: 'গত মাস', custom: 'তারিখ বাছুন' }
+                  : { today: 'Today', week: 'This Week', month: 'This Month', lastMonth: 'Last Month', custom: 'Custom' })[r]}
+              </button>
+            ))}
+            {dateRange === 'custom' && (
+              <>
+                <input type="date" aria-label="From date" className="form-input !py-1.5 text-xs !w-36" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
+                <span className="text-xs text-slate-400">to</span>
+                <input type="date" aria-label="To date" className="form-input !py-1.5 text-xs !w-36" value={customTo} onChange={e => setCustomTo(e.target.value)} />
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {(['today', 'week', 'month', 'lastMonth', 'custom'] as DateRange[]).map((r) => (
-            <button key={r} onClick={() => setDateRange(r)}
-              className={`tab-btn ${dateRange === r ? 'tab-btn-active' : 'tab-btn-inactive'}`}>
-              {(language === 'bn'
-                ? { today: 'আজ', week: 'এই সপ্তাহ', month: 'এই মাস', lastMonth: 'গত মাস', custom: 'তারিখ বাছুন' }
-                : { today: 'Today', week: 'This Week', month: 'This Month', lastMonth: 'Last Month', custom: 'Custom' })[r]}
-            </button>
-          ))}
-          {dateRange === 'custom' && (
-            <>
-              <input type="date" className="form-input py-1 text-xs w-36" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
-              <span className="text-xs text-gray-400">to</span>
-              <input type="date" className="form-input py-1 text-xs w-36" value={customTo} onChange={e => setCustomTo(e.target.value)} />
-            </>
-          )}
-        </div>
-      </div>
+      </section>
 
       {/* Quick Actions */}
-      <div className="glass-card p-4">
-        <h3 className="card-title mb-3">
+      <div>
+        <h3 className="kpi-group-label">
           <i className="fa-solid fa-bolt text-brandRed" />
           {language === 'bn' ? 'দ্রুত অ্যাকশন' : 'Quick Actions'}
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: language === 'bn' ? 'গ্রাহক যোগ করুন' : 'Add Customer', icon: 'fa-user-plus', href: '/dashboard/customers', color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40' },
-            { label: language === 'bn' ? 'ইনভয়েস তৈরি' : 'Generate Invoice', icon: 'fa-file-invoice', href: '/dashboard/billing', color: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40' },
-            { label: language === 'bn' ? 'পেমেন্ট নিন' : 'Take Payment', icon: 'fa-money-bill-wave', href: '/dashboard/dues', color: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40' },
-            { label: language === 'bn' ? 'আজকের হিসাব' : "Today's Accounts", icon: 'fa-book', href: '/dashboard/daily-accounts', color: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40' },
+            { label: language === 'bn' ? 'গ্রাহক যোগ করুন' : 'Add Customer', icon: 'fa-user-plus', href: '/dashboard/customers', color: 'from-blue-500 to-indigo-600' },
+            { label: language === 'bn' ? 'ইনভয়েস তৈরি' : 'Generate Invoice', icon: 'fa-file-invoice', href: '/dashboard/billing', color: 'from-amber-400 to-orange-600' },
+            { label: language === 'bn' ? 'পেমেন্ট নিন' : 'Take Payment', icon: 'fa-money-bill-wave', href: '/dashboard/dues', color: 'from-emerald-500 to-emerald-700' },
+            { label: language === 'bn' ? 'আজকের হিসাব' : "Today's Accounts", icon: 'fa-book', href: '/dashboard/daily-accounts', color: 'from-brandRed to-red-700' },
           ].map((action) => (
             <Link key={action.href} href={action.href}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl font-semibold text-sm transition-colors ${action.color}`}>
-              <i className={`fa-solid ${action.icon} text-2xl`} />
-              <span className="text-sm text-center leading-tight">{action.label}</span>
+              className="premium-card group flex items-center gap-3 p-3 sm:p-4 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+              <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-white bg-gradient-to-br shadow-md ${action.color}`}>
+                <i className={`fa-solid ${action.icon} text-lg`} />
+              </span>
+              <span className="flex-1 min-w-0 text-sm font-bold leading-tight text-gray-800 dark:text-gray-100">{action.label}</span>
+              <i className="fa-solid fa-chevron-right hidden sm:block text-xs text-gray-300 dark:text-gray-600 group-hover:text-brandRed" />
             </Link>
           ))}
         </div>
@@ -175,7 +184,7 @@ export default function DashboardPage() {
             <i className="fa-solid fa-users" />
             {language === 'bn' ? 'গ্রাহক' : 'Customers'}
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 [&>*:nth-child(3)]:col-span-2 md:[&>*:nth-child(3)]:col-span-1">
             <StatCard
               title={t.dashboard.totalCustomers}
               value={stats?.total_customers ?? 0}
@@ -205,9 +214,9 @@ export default function DashboardPage() {
             <i className="fa-solid fa-file-invoice" />
             {language === 'bn' ? 'বিলিং' : 'Billing'}
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 [&>*:nth-child(3)]:col-span-2 md:[&>*:nth-child(3)]:col-span-1">
             <StatCard
-              title={t.dashboard.monthlyRevenue}
+              title={rangeTitle}
               value={fmt(stats?.monthly_revenue)}
               icon="fa-money-bill-trend-up"
               color="emerald"
@@ -215,8 +224,8 @@ export default function DashboardPage() {
               href="/dashboard/billing"
             />
             <StatCard
-              title={t.dashboard.todayCollection}
-              value={fmt(stats?.today_collection)}
+              title={dateRange === 'today' ? (language === 'bn' ? 'এ পর্যন্ত মোট আদায়' : 'Total Collected') : t.dashboard.todayCollection}
+              value={fmt(dateRange === 'today' ? stats?.total_revenue : stats?.today_collection)}
               icon="fa-hand-holding-dollar"
               color="blue"
               href="/dashboard/operations/collections"
@@ -236,7 +245,7 @@ export default function DashboardPage() {
             <i className="fa-solid fa-calculator" />
             {language === 'bn' ? 'অ্যাকাউন্টস' : 'Finance'}
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 [&>*:nth-child(3)]:col-span-2 md:[&>*:nth-child(3)]:col-span-1">
             <StatCard
               title={t.dashboard.totalIncome}
               value={fmt(stats?.total_income)}

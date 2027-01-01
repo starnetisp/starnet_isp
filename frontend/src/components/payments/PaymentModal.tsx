@@ -9,7 +9,7 @@ import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import toast from 'react-hot-toast';
 import type { Invoice } from '@/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, localDate } from '@/lib/utils';
 
 interface Props {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
 
   const [form, setForm] = useState({
     amount: '',
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: localDate(),
     payment_method: 'cash',
     transaction_id: '',
     received_by: user?.name || '',
@@ -40,7 +40,7 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
       const remaining = invoice.final_amount - (invoice.paid_amount ?? 0);
       const next = {
         amount: remaining.toFixed(2),
-        payment_date: new Date().toISOString().slice(0, 10),
+        payment_date: localDate(),
         payment_method: 'cash',
         transaction_id: '',
         received_by: user?.name || '',

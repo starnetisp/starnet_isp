@@ -7,7 +7,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import { sendSMSForInvoice } from '@/lib/sms';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -33,7 +33,7 @@ export default function DuesPage() {
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkPayModalOpen, setBulkPayModalOpen] = useState(false);
   const [bulkPayMethod, setBulkPayMethod] = useState('cash');
-  const [bulkPayDate, setBulkPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [bulkPayDate, setBulkPayDate] = useState(() => localDate());
   const [bulkPayReceivedBy, setBulkPayReceivedBy] = useState('');
   const [bulkPayLoading, setBulkPayLoading] = useState(false);
 
@@ -110,15 +110,15 @@ export default function DuesPage() {
 
   const handleExportCSV = () => {
     const rows = getExportRows().map(r => r.map(String));
-    downloadCSV(`dues-${new Date().toISOString().slice(0, 10)}.csv`, [exportHeaders, ...rows]);
+    downloadCSV(`dues-${localDate()}.csv`, [exportHeaders, ...rows]);
   };
 
   const handleExportXLSX = () => {
-    downloadXLSX(`dues-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Dues');
+    downloadXLSX(`dues-${localDate()}`, exportHeaders, getExportRows(), 'Dues');
   };
 
   const handleExportPDF = () => {
-    downloadPDF(`dues-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Dues');
+    downloadPDF(`dues-${localDate()}`, exportHeaders, getExportRows(), 'Dues');
   };
 
   const handleBulkMarkPaid = async () => {

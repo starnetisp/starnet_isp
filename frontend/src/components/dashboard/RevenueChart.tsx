@@ -12,7 +12,8 @@ import {
 } from 'chart.js';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { CHARTS, PREMIUM_SURFACES, PREMIUM_DEPTH } from '@/lib/design-tokens';
+import { CHARTS } from '@/lib/design-tokens';
+import { useAppStore } from '@/store/store';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
+  useAppStore((s) => s.theme); // re-render so axis colours follow a theme switch
   const { data, isLoading } = useQuery({
     queryKey: ['revenue-chart'],
     queryFn: async () => {
@@ -52,6 +54,7 @@ export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
         backgroundColor: CHARTS.revenue,
         borderRadius: 8,
         borderSkipped: false,
+        maxBarThickness: 56,
       },
     ],
   };
@@ -73,7 +76,7 @@ export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
         grid: { color: isDark ? CHARTS.gridDark : CHARTS.gridLight },
         ticks: {
           color: isDark ? CHARTS.ticksDark : CHARTS.ticksLight,
-          callback: (v: any) => `৳${(v / 1000).toFixed(0)}k`,
+          callback: (v: any) => (v >= 1000 ? `৳${+(v / 1000).toFixed(1)}k` : `৳${v}`),
         },
       },
       x: {
@@ -85,7 +88,7 @@ export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
 
   if (isLoading) {
     return (
-      <div className={`${PREMIUM_SURFACES.cardPrimary} ${PREMIUM_DEPTH.medium} p-5`}>
+      <div className="premium-card p-5">
         <h3 className="text-sm font-black text-gray-700 dark:text-gray-200 mb-4">{title}</h3>
         <div className="h-48 flex items-center justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brandRed" />
@@ -95,7 +98,7 @@ export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
   }
 
   return (
-    <div className={`${PREMIUM_SURFACES.cardPrimary} ${PREMIUM_DEPTH.medium} p-5`}>
+    <div className="premium-card p-5">
       <h3 className="text-sm font-black text-gray-700 dark:text-gray-200 mb-4">{title}</h3>
       <div className="h-52">
         <Bar data={chartData} options={options as any} />

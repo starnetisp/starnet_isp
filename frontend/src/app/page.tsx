@@ -19,9 +19,11 @@ export default function Home() {
   }, [router]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-brandGray to-white dark:from-darkBg dark:to-slate-900">
+    <div className="flex items-center justify-center min-h-screen app-canvas">
       <div className="text-center">
-        <LogoImage width={220} height={110} priority className="mx-auto mb-6" />
+        <div className="mx-auto mb-6 w-fit bg-white rounded-2xl px-5 py-3 shadow-lg">
+          <LogoImage width={200} height={90} priority />
+        </div>
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brandRed mx-auto mb-3" />
         <p className="text-gray-600 dark:text-gray-400 text-sm">Loading StarNet OS...</p>
       </div>

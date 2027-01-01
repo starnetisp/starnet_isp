@@ -11,8 +11,9 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, getPaymentMethodColor, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, getPaymentMethodColor, downloadCSV, downloadXLSX, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Letterhead from '@/components/ui/Letterhead';
 import type { DashboardStats } from '@/types';
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -40,16 +41,16 @@ export default function ReportsPage() {
   const t = language === 'bn' ? bn : en;
   const [tab, setTab] = useState<Tab>('summary');
   const [exporting, setExporting] = useState(false);
-  const [areaMY, setAreaMY] = useState(new Date().toISOString().slice(0, 7));
-  const [perfFrom, setPerfFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [perfTo, setPerfTo] = useState(new Date().toISOString().slice(0, 10));
-  const [packMY, setPackMY] = useState(new Date().toISOString().slice(0, 7));
-  const [reconFrom, setReconFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [reconTo, setReconTo] = useState(new Date().toISOString().slice(0, 10));
-  const [collectionFrom, setCollectionFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [collectionTo, setCollectionTo] = useState(new Date().toISOString().slice(0, 10));
-  const [expenseFrom, setExpenseFrom] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10));
-  const [expenseTo, setExpenseTo] = useState(new Date().toISOString().slice(0, 10));
+  const [areaMY, setAreaMY] = useState(localDate().slice(0, 7));
+  const [perfFrom, setPerfFrom] = useState(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [perfTo, setPerfTo] = useState(localDate());
+  const [packMY, setPackMY] = useState(localDate().slice(0, 7));
+  const [reconFrom, setReconFrom] = useState(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [reconTo, setReconTo] = useState(localDate());
+  const [collectionFrom, setCollectionFrom] = useState(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [collectionTo, setCollectionTo] = useState(localDate());
+  const [expenseFrom, setExpenseFrom] = useState(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [expenseTo, setExpenseTo] = useState(localDate());
 
   const fmt = (n?: number | null) => formatCurrency(n ?? 0, language);
 
@@ -138,13 +139,33 @@ export default function ReportsPage() {
       const html2pdf = (await import('html2pdf.js' as any)).default;
       const el = document.getElementById('report-print');
       if (!el) return;
-      await html2pdf().set({
-        margin: [10, 10, 10, 10],
-        filename: `starnet-report-${tab}-${new Date().toISOString().slice(0, 10)}.pdf`,
-        image: { type: 'jpeg', quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      }).from(el).save();
+      const root = document.documentElement;
+      const wasDark = root.classList.contains('dark');
+      const fix = document.createElement('style');
+      fix.textContent = 'img { display: inline-block !important; }';
+      document.head.appendChild(fix);
+      root.classList.remove('dark');
+      el.classList.add('exporting-pdf');
+      const cards = Array.from(el.querySelectorAll('table[data-cards]'));
+      cards.forEach((table) => table.removeAttribute('data-cards'));
+      const oldWidth = el.style.width;
+      el.style.width = '760px';
+      try {
+        await html2pdf().set({
+          margin: [10, 8, 12, 8],
+          filename: `starnet-report-${tab}-${localDate()}.pdf`,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.glass-card'] },
+        }).from(el).save();
+      } finally {
+        el.classList.remove('exporting-pdf');
+        el.style.width = oldWidth;
+        cards.forEach((table) => table.setAttribute('data-cards', ''));
+        root.classList.toggle('dark', wasDark);
+        fix.remove();
+      }
     } catch {
       // PDF export failed — setExporting(false) in finally resets the button
     } finally {
@@ -181,12 +202,12 @@ export default function ReportsPage() {
   const handleExportAgingCSV = () => {
     const headers = ['Bucket', 'Count', 'Total Due'];
     const rows = (agingData?.buckets ?? []).map((b: any) => [b.label, String(b.count), String(b.total_due)]);
-    downloadCSV(`due-aging-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+    downloadCSV(`due-aging-${localDate()}.csv`, [headers, ...rows]);
   };
   const handleExportAgingXLSX = () => {
     const headers = ['Bucket', 'Count', 'Total Due'];
     const rows = (agingData?.buckets ?? []).map((b: any) => [b.label, b.count, b.total_due]);
-    downloadXLSX(`due-aging-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Due Aging');
+    downloadXLSX(`due-aging-${localDate()}`, headers, rows, 'Due Aging');
   };
 
   const handleExportAreaCSV = () => {
@@ -214,12 +235,12 @@ export default function ReportsPage() {
   const handleExportCustCSV = () => {
     const headers = ['Customer ID', 'Name', 'Phone', 'Area', 'Package', 'Monthly Fee', 'Status', 'Joined'];
     const rows = (custData?.items ?? []).map((c: any) => [c.customer_id, c.name, c.phone, c.area ?? '', c.package?.name ?? '', String(c.monthly_fee), c.status, c.joined_date ?? '']);
-    downloadCSV(`customers-report-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+    downloadCSV(`customers-report-${localDate()}.csv`, [headers, ...rows]);
   };
   const handleExportCustXLSX = () => {
     const headers = ['Customer ID', 'Name', 'Phone', 'Area', 'Package', 'Monthly Fee', 'Status', 'Joined'];
     const rows = (custData?.items ?? []).map((c: any) => [c.customer_id, c.name, c.phone, c.area ?? '', c.package?.name ?? '', c.monthly_fee, c.status, c.joined_date ?? '']);
-    downloadXLSX(`customers-report-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Customers');
+    downloadXLSX(`customers-report-${localDate()}`, headers, rows, 'Customers');
   };
 
   const handleExportPackCSV = () => {
@@ -383,11 +404,7 @@ export default function ReportsPage() {
 
       {/* Printable area */}
       <div id="report-print">
-        {/* Print header */}
-        <div className="hidden print-show mb-6 pb-4 border-b-2 border-gray-300">
-          <h1 className="text-2xl font-black text-gray-900">StarNet Business OS — {TABS.find(t => t.key === tab)?.label} Report</h1>
-          <p className="text-sm text-gray-500 mt-1">Generated: {new Date().toLocaleString()}</p>
-        </div>
+        <Letterhead title={`${TABS.find(t => t.key === tab)?.label} Report`} />
 
         {/* ── SUMMARY TAB ──────────────────────────────────────────────────── */}
         {tab === 'summary' && (
@@ -465,7 +482,7 @@ export default function ReportsPage() {
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                      y: { beginAtZero: true, ticks: { callback: (v: any) => `৳${(v / 1000).toFixed(0)}k` } },
+                      y: { beginAtZero: true, ticks: { callback: (v: any) => (v >= 1000 ? `৳${+(v / 1000).toFixed(1)}k` : `৳${v}`) } },
                       x: { grid: { display: false } },
                     },
                   } as any} />
@@ -531,7 +548,7 @@ export default function ReportsPage() {
                   value={collectionTo} onChange={(e) => setCollectionTo(e.target.value)} />
               </div>
               <button
-                onClick={() => { setCollectionFrom(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10)); setCollectionTo(new Date().toISOString().slice(0, 10)); }}
+                onClick={() => { setCollectionFrom(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1))); setCollectionTo(localDate()); }}
                 className="text-xs font-semibold text-brandRed hover:underline">
                 Reset to this month
               </button>
@@ -655,7 +672,7 @@ export default function ReportsPage() {
                   value={expenseTo} onChange={(e) => setExpenseTo(e.target.value)} />
               </div>
               <button
-                onClick={() => { setExpenseFrom(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10)); setExpenseTo(new Date().toISOString().slice(0, 10)); }}
+                onClick={() => { setExpenseFrom(localDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1))); setExpenseTo(localDate()); }}
                 className="text-xs font-semibold text-brandRed hover:underline">
                 Reset to this month
               </button>

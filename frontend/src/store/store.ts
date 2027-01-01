@@ -87,6 +87,8 @@ export const useAppStore = create<AppStore>()(
           sessionStorage.removeItem('starnet_token');
           sessionStorage.removeItem('starnet_user');
           sessionStorage.removeItem('starnet_permissions');
+          // customer data cached for offline use must not outlive the session
+          if ('caches' in window) caches.delete('starnet-api').catch(() => {});
           document.cookie = 'starnet_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
         }
         set({ user: null, token: null, permissions: [], authReady: true });

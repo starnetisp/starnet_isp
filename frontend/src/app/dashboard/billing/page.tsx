@@ -8,7 +8,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import { sendSMSForInvoice } from '@/lib/sms';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -105,15 +105,15 @@ export default function BillingPage() {
 
   const handleExportCSV = () => {
     const rows = getExportRows().map(r => r.map(String));
-    downloadCSV(`invoices-${monthFilter || new Date().toISOString().slice(0, 7)}.csv`, [exportHeaders, ...rows]);
+    downloadCSV(`invoices-${monthFilter || localDate().slice(0, 7)}.csv`, [exportHeaders, ...rows]);
   };
 
   const handleExportXLSX = () => {
-    downloadXLSX(`invoices-${monthFilter || new Date().toISOString().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
+    downloadXLSX(`invoices-${monthFilter || localDate().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
   };
 
   const handleExportPDF = () => {
-    downloadPDF(`invoices-${monthFilter || new Date().toISOString().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
+    downloadPDF(`invoices-${monthFilter || localDate().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
   };
 
   const handleBulkGenerate = async () => {

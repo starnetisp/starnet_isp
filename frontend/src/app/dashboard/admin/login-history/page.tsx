@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { swalError } from '@/lib/swal';
 import api from '@/lib/api';
-import { downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
 interface LoginLog {
@@ -71,21 +71,21 @@ export default function LoginHistoryPage() {
           <button onClick={() => {
             const headers = ['Time', 'Username', 'Status', 'IP Address', 'Browser', 'Failure Reason'];
             const rows = logs.map(l => [new Date(l.created_at).toLocaleString(), l.username, l.success ? 'Success' : 'Failed', l.ip_address ?? '', trimUA(l.user_agent), l.failure_reason ?? '']);
-            downloadCSV(`login-history-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+            downloadCSV(`login-history-${localDate()}.csv`, [headers, ...rows]);
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
             <i className="fa-solid fa-file-csv" /> CSV
           </button>
           <button onClick={() => {
             const headers = ['Time', 'Username', 'Status', 'IP Address', 'Browser', 'Failure Reason'];
             const rows = logs.map(l => [new Date(l.created_at).toLocaleString(), l.username, l.success ? 'Success' : 'Failed', l.ip_address ?? '', trimUA(l.user_agent), l.failure_reason ?? '']);
-            downloadXLSX(`login-history-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Login History');
+            downloadXLSX(`login-history-${localDate()}`, headers, rows, 'Login History');
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <i className="fa-solid fa-file-excel" /> Excel
           </button>
           <button onClick={() => {
             const headers = ['Time', 'Username', 'Status', 'IP Address', 'Browser', 'Failure Reason'];
             const rows = logs.map(l => [new Date(l.created_at).toLocaleString(), l.username, l.success ? 'Success' : 'Failed', l.ip_address ?? '', trimUA(l.user_agent), l.failure_reason ?? '']);
-            downloadPDF(`login-history-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Login History');
+            downloadPDF(`login-history-${localDate()}`, headers, rows, 'Login History');
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
             <i className="fa-solid fa-file-pdf" /> PDF
           </button>

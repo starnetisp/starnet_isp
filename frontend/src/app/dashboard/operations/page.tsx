@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalSuccess, swalError } from '@/lib/swal';
 import api from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, localDate } from '@/lib/utils';
 import { useAppStore } from '@/store/store';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
@@ -44,7 +44,7 @@ function AssignModal({
   onSuccess: () => void;
 }) {
   const [collectorId, setCollectorId] = useState('');
-  const [assignedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [assignedDate] = useState(localDate());
   const [saving, setSaving] = useState(false);
 
   const { data: collectors } = useQuery<{ items: { id: number; name: string; role: string }[] }>({

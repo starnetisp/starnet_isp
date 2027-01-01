@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatCard from '@/components/ui/StatCard';
+import ExportButtons from '@/components/ui/ExportButtons';
 
 export default function MonthlyAccountsPage() {
   const { language } = useAppStore();
-  const [monthlyMY, setMonthlyMY] = useState(new Date().toISOString().slice(0, 7));
+  const [monthlyMY, setMonthlyMY] = useState(localDate().slice(0, 7));
 
   const fmt = (n?: number | null) => formatCurrency(n ?? 0, language);
 
@@ -29,10 +30,29 @@ export default function MonthlyAccountsPage() {
         </div>
       </div>
 
-      <div className="glass-card p-4 flex items-center gap-3">
+      <div className="glass-card p-4 flex flex-wrap items-center gap-3">
         <label className="text-sm font-bold text-gray-600 dark:text-gray-300 whitespace-nowrap">Month:</label>
         <input type="month" className="form-input max-w-[200px]" value={monthlyMY}
           onChange={e => setMonthlyMY(e.target.value)} />
+        <div className="ml-auto">
+          <ExportButtons
+            name={`monthly-statement-${monthlyMY}`}
+            title={`Monthly Statement ${monthlyMY}`}
+            headers={['Particular', 'Value']}
+            rows={monthlyData ? [
+              ['Invoices Issued (count)', monthlyData.invoices_issued],
+              ['Paid Invoices (count)', monthlyData.paid_count],
+              ['Partial Invoices (count)', monthlyData.partial_count],
+              ['Unpaid + Overdue (count)', monthlyData.unpaid_count + monthlyData.overdue_count],
+              ['Cancelled (count)', monthlyData.cancelled_count],
+              ['Total Invoiced', monthlyData.invoices_amount],
+              ['Payments Received', monthlyData.payments_received],
+              ['Outstanding Dues', monthlyData.dues],
+              ['Total Expenses', monthlyData.total_expenses],
+              ['Net Cash Flow', monthlyData.net_cash_flow],
+            ] : []}
+          />
+        </div>
       </div>
 
       {isLoading ? (

@@ -9,7 +9,7 @@ import bn from '@/i18n/bn';
 import { isOfflineQueued } from '@/lib/api';
 import { swalSuccess, swalError } from '@/lib/swal';
 import type { Customer } from '@/types';
-import { getCurrentMonthYear } from '@/lib/utils';
+import { getCurrentMonthYear, localDate } from '@/lib/utils';
 
 interface Props {
   isOpen: boolean;
@@ -28,7 +28,7 @@ export default function InvoiceModal({ isOpen, onClose, onSuccess, preselectedCu
     amount: preselectedCustomer?.monthly_fee.toString() || '',
     discount: '0',
     month_year: getCurrentMonthYear(),
-    issue_date: new Date().toISOString().slice(0, 10),
+    issue_date: localDate(),
     due_date: '',
     notes: '',
   });

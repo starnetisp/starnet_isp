@@ -244,7 +244,7 @@ export const LOGO_CONTAINERS = {
 export const PREMIUM_SURFACES = {
   headerDark: 'bg-gradient-to-br from-slate-800 via-slate-800 to-slate-900 dark:from-slate-900 dark:to-slate-950',
   headerLight: 'bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700',
-  cardPrimary: 'bg-white dark:bg-slate-800 rounded-2xl shadow-lg shadow-gray-200/30 dark:shadow-black/20',
+  cardPrimary: 'bg-white dark:bg-[#151f32] rounded-2xl border border-gray-200/80 dark:border-white/[0.07] shadow-card',
   cardSecondary: 'bg-gray-50 dark:bg-slate-700/50 rounded-xl shadow-sm',
   pageBackground: 'bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900',
 } as const;

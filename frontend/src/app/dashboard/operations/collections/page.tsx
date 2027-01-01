@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalSuccess, swalError } from '@/lib/swal';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import type { CollectionAssignment } from '@/types';
 
@@ -29,7 +29,7 @@ function UpdateStatusModal({
 }) {
   const [status, setStatus] = useState(assignment.status);
   const [amount, setAmount] = useState(assignment.collected_amount?.toString() ?? '');
-  const [date, setDate] = useState(assignment.collection_date ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(assignment.collection_date ?? localDate());
   const [notes, setNotes] = useState(assignment.notes ?? '');
   const [saving, setSaving] = useState(false);
 
@@ -112,7 +112,7 @@ export default function CollectionsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('assignments');
   const [statusFilter, setStatusFilter] = useState('');
-  const [summaryDate, setSummaryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [summaryDate, setSummaryDate] = useState(localDate());
   const [updating, setUpdating] = useState<CollectionAssignment | null>(null);
   const [page, setPage] = useState(1);
 
@@ -167,21 +167,21 @@ export default function CollectionsPage() {
             <button onClick={() => {
               const headers = ['Invoice', 'Customer', 'Phone', 'Area', 'Amount', 'Collector', 'Status', 'Collected Amount', 'Assigned Date'];
               const rows = (data?.items ?? []).map(a => [a.invoice_number ?? '', a.customer_name ?? '', a.customer_phone ?? '', a.customer_area ?? '', String(a.invoice_amount ?? 0), a.collector_name ?? '', a.status, String(a.collected_amount ?? ''), a.assigned_date ?? '']);
-              downloadCSV(`collections-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+              downloadCSV(`collections-${localDate()}.csv`, [headers, ...rows]);
             }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
               <i className="fa-solid fa-file-csv" /> CSV
             </button>
             <button onClick={() => {
               const headers = ['Invoice', 'Customer', 'Phone', 'Area', 'Amount', 'Collector', 'Status', 'Collected Amount', 'Assigned Date'];
               const rows = (data?.items ?? []).map(a => [a.invoice_number, a.customer_name, a.customer_phone ?? '', a.customer_area ?? '', a.invoice_amount ?? 0, a.collector_name ?? '', a.status, a.collected_amount ?? '', a.assigned_date ?? '']);
-              downloadXLSX(`collections-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Collections');
+              downloadXLSX(`collections-${localDate()}`, headers, rows, 'Collections');
             }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
               <i className="fa-solid fa-file-excel" /> Excel
             </button>
             <button onClick={() => {
               const headers = ['Invoice', 'Customer', 'Phone', 'Area', 'Amount', 'Collector', 'Status', 'Collected Amount', 'Assigned Date'];
               const rows = (data?.items ?? []).map(a => [a.invoice_number, a.customer_name, a.customer_phone ?? '', a.customer_area ?? '', a.invoice_amount ?? 0, a.collector_name ?? '', a.status, a.collected_amount ?? '', a.assigned_date ?? '']);
-              downloadPDF(`collections-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Collections');
+              downloadPDF(`collections-${localDate()}`, headers, rows, 'Collections');
             }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
               <i className="fa-solid fa-file-pdf" /> PDF
             </button>

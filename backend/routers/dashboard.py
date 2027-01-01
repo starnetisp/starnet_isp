@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, distinct
-from datetime import date
+from datetime import date, datetime, timezone, timedelta
 from typing import Optional
 from database import get_db
 from models.customer import Customer
@@ -23,7 +23,8 @@ async def get_stats(
     current_user: User = Depends(require_auth),
     db: Session = Depends(get_db),
 ):
-    today = date.today()
+    # Bangladesh calendar day: the server clock is UTC
+    today = datetime.now(timezone(timedelta(hours=6))).date()
     current_month = today.strftime("%Y-%m")
 
     _auto_mark_overdue(db)
@@ -63,14 +64,7 @@ async def get_stats(
 
     total_revenue = db.query(func.sum(Payment.amount)).scalar() or 0.0
 
-    coll_q = db.query(func.sum(Payment.amount))
-    if from_date or to_date:
-        if from_date:
-            coll_q = coll_q.filter(Payment.payment_date >= from_date)
-        if to_date:
-            coll_q = coll_q.filter(Payment.payment_date <= to_date)
-    else:
-        coll_q = coll_q.filter(Payment.payment_date == today)
+    coll_q = db.query(func.sum(Payment.amount)).filter(Payment.payment_date == today)
     today_collection = coll_q.scalar() or 0.0
 
     total_income = db.query(func.sum(Income.amount)).scalar() or 0.0

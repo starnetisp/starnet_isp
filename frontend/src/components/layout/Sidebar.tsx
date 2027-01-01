@@ -8,7 +8,7 @@ import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { LogoImage } from '@/components/ui/StarNetLogo';
-import { PREMIUM_SURFACES } from '@/lib/design-tokens';
+import { APP_VERSION } from '@/lib/brand';
 
 type NavItem = {
   href: string;
@@ -71,6 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
 const STANDALONE_MID: NavItem[] = [
   { href: '/dashboard/reports',         icon: 'fa-chart-line',  key: 'reports' },
   { href: '/dashboard/admin/sms-logs',  icon: 'fa-comment-sms', key: 'sms'    },
+  { href: '/dashboard/help',            icon: 'fa-circle-question', key: 'help' },
 ];
 
 // Administration section (admin-only)
@@ -129,18 +130,21 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
   const isGroupActive = (group: NavGroup): boolean =>
     group.items.some(item => isItemActive(item));
 
-  const navKey = (key: string) => (t.nav as Record<string, string>)[key] ?? key;
+  const navKey = (key: string) =>
+    key === 'help'
+      ? language === 'bn' ? 'সাহায্য (কিভাবে করবেন)' : 'Help & guide'
+      : (t.nav as Record<string, string>)[key] ?? key;
 
   const navLinkClass = (active: boolean, small = false) =>
-    `flex items-center gap-3 px-3 ${small ? 'py-2' : 'py-2.5'} rounded-xl font-semibold ${small ? 'text-xs' : 'text-sm'} transition-all duration-200 ${
+    `flex items-center gap-3 px-2 ${small ? 'py-1.5' : 'py-1.5'} rounded-xl font-semibold ${small ? 'text-[13px]' : 'text-sm'} transition-all duration-200 ${
       active
-        ? 'bg-gradient-to-r from-brandRed to-red-700 text-white shadow-md shadow-red-200/50 dark:shadow-red-900/40'
-        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/60 hover:text-brandRed dark:hover:text-brandRed'
+        ? 'bg-gradient-to-r from-brandRed to-red-600 text-white shadow-brand'
+        : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
     }`;
 
   const sectionHeader = (labelKey: string, icon: string, active: boolean) => (
     <p className={`px-3 mt-4 mb-1 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 ${
-      active ? 'text-brandRed dark:text-red-400' : 'text-gray-400 dark:text-gray-500'
+      active ? 'text-red-400' : 'text-slate-500'
     }`}>
       <i className={`fa-solid ${icon}`} />
       {navKey(labelKey)}
@@ -150,14 +154,15 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
   const sidebarContent = (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex-1 min-w-0">
-          <LogoImage width={120} height={54} priority />
+      <div className="flex items-center gap-2 p-3 border-b border-white/10">
+        <div className="flex-1 min-w-0 flex justify-center rounded-2xl bg-white py-2 shadow-lg">
+          <LogoImage width={124} height={52} priority />
         </div>
         {mobile && (
           <button
             onClick={onClose}
-            className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 p-1 shrink-0"
+            aria-label="Close menu"
+            className="ml-1 w-10 h-10 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white shrink-0"
           >
             <i className="fa-solid fa-xmark text-lg" />
           </button>
@@ -172,7 +177,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
           href={STANDALONE_TOP.href}
           className={navLinkClass(isItemActive(STANDALONE_TOP))}
         >
-          <i className={`fa-solid ${STANDALONE_TOP.icon} w-4 text-center`} />
+          <span className="w-8 h-8 shrink-0 rounded-lg bg-white/[0.07] flex items-center justify-center"><i className={`fa-solid ${STANDALONE_TOP.icon} text-[13px]`} /></span>
           <span>{navKey(STANDALONE_TOP.key)}</span>
         </Link>
 
@@ -187,7 +192,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
                   href={item.href}
                   className={navLinkClass(isItemActive(item), true)}
                 >
-                  <i className={`fa-solid ${item.icon} w-4 text-center`} />
+                  <span className="w-8 h-8 shrink-0 rounded-lg bg-white/[0.07] flex items-center justify-center"><i className={`fa-solid ${item.icon} text-[13px]`} /></span>
                   <span>{navKey(item.key)}</span>
                 </Link>
               ))}
@@ -203,7 +208,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
               href={item.href}
               className={navLinkClass(isItemActive(item))}
             >
-              <i className={`fa-solid ${item.icon} w-4 text-center`} />
+              <span className="w-8 h-8 shrink-0 rounded-lg bg-white/[0.07] flex items-center justify-center"><i className={`fa-solid ${item.icon} text-[13px]`} /></span>
               <span>{navKey(item.key)}</span>
             </Link>
           ))}
@@ -212,7 +217,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
         {/* Administration — admin/super_admin or permission-gated */}
         {(user?.role === 'admin' || user?.role === 'super_admin' || hasPermission('users', 'view') || hasPermission('settings', 'view')) && (
           <div>
-            <p className="px-3 mt-4 mb-1 text-[10px] font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-2">
+            <p className="px-3 mt-4 mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <i className="fa-solid fa-shield-halved" />
               {navKey('administration')}
             </p>
@@ -223,7 +228,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
                   href={item.href}
                   className={navLinkClass(isItemActive(item), true)}
                 >
-                  <i className={`fa-solid ${item.icon} w-4 text-center`} />
+                  <span className="w-8 h-8 shrink-0 rounded-lg bg-white/[0.07] flex items-center justify-center"><i className={`fa-solid ${item.icon} text-[13px]`} /></span>
                   <span>{navKey(item.key)}</span>
                 </Link>
               ))}
@@ -233,22 +238,22 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="border-t border-gray-200 dark:border-gray-700 p-4 space-y-3">
+      <div className="border-t border-white/10 p-3 space-y-2">
         {user && (
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-8 h-8 rounded-full bg-brandRed flex items-center justify-center text-white text-xs font-black shrink-0">
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.06] border border-white/10">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brandRed to-red-700 flex items-center justify-center text-white text-xs font-black shrink-0">
               {user.name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">{user.name}</p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize">{user.role.replace(/_/g, ' ')}</p>
+              <p className="text-xs font-bold text-white truncate">{user.name}</p>
+              <p className="text-[10px] text-slate-400 capitalize">{user.role.replace(/_/g, ' ')}</p>
             </div>
           </div>
         )}
         <button
           onClick={handleLogout}
           disabled={isLoggingOut}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoggingOut ? (
             <>
@@ -262,6 +267,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
             </>
           )}
         </button>
+        <p className="text-center text-[10px] text-slate-500">StarNet Business OS v{APP_VERSION}</p>
       </div>
     </div>
   );
@@ -271,12 +277,12 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
       <>
         {sidebarOpen && (
           <div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm"
             onClick={onClose}
           />
         )}
         <aside
-          className={`fixed top-0 left-0 z-50 h-full w-64 bg-white dark:bg-darkCard shadow-2xl transform transition-transform duration-300 ease-in-out ${
+          className={`dark fixed top-0 left-0 z-50 h-full w-72 max-w-[85vw] bg-brandNavy shadow-2xl transform transition-transform duration-300 ease-in-out ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -287,7 +293,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
   }
 
   return (
-    <aside className={`hidden md:flex flex-col w-64 ${PREMIUM_SURFACES.cardPrimary} border-r border-gray-200 dark:border-gray-700 h-screen sticky top-0 overflow-hidden`}>
+    <aside className="dark hidden md:flex flex-col w-64 shrink-0 bg-brandNavy border-r border-white/5 h-screen sticky top-0 overflow-hidden">
       {sidebarContent}
     </aside>
   );

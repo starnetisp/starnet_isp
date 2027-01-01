@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
+import { useMobileCardTables } from '@/hooks/useMobileCardTables';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/store';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
+import BottomNav from '@/components/layout/BottomNav';
+import Credits from '@/components/ui/Credits';
 import OfflineBanner from '@/components/ui/OfflineBanner';
 import PWAInstallPrompt from '@/components/ui/PWAInstallPrompt';
 import AppUpdateBanner from '@/components/ui/AppUpdateBanner';
@@ -24,10 +27,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (authReady && !token) router.replace('/login');
   }, [authReady, token, router]);
 
+  useMobileCardTables(authReady && !!token);
+
   if (!authReady) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-brandGray dark:bg-darkBg gap-4">
-        <LogoImage width={180} height={90} priority />
+      <div className="flex flex-col items-center justify-center min-h-screen app-canvas gap-4">
+        <div className="bg-white rounded-2xl px-5 py-3 shadow-lg"><LogoImage width={180} height={90} priority /></div>
         <i className="fa-solid fa-spinner fa-spin text-brandRed text-2xl" />
       </div>
     );
@@ -38,7 +43,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-brandGray dark:bg-darkBg">
+    <div className="flex h-screen h-[100dvh] overflow-hidden app-canvas">
       {/* Desktop sidebar */}
       <Sidebar />
 
@@ -50,8 +55,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <Header />
         <OfflineBanner />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          {children}
+          <div className="mx-auto w-full max-w-[1500px]">
+            <Suspense fallback={null}>{children}</Suspense>
+            <Credits className="mt-8 pt-5 border-t border-gray-200/70 dark:border-white/[0.07] no-print" />
+          </div>
         </main>
+        <BottomNav />
       </div>
       <PWAInstallPrompt />
       <AppUpdateBanner />

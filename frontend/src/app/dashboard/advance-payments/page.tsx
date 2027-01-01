@@ -4,8 +4,9 @@ import { useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import ExportButtons from '@/components/ui/ExportButtons';
 
 interface Customer {
   id: number;
@@ -30,7 +31,7 @@ interface IncomeRecord {
 
 const EMPTY_FORM = {
   amount: '',
-  payment_date: new Date().toISOString().slice(0, 10),
+  payment_date: localDate(),
   payment_method: 'cash',
   notes: '',
 };
@@ -279,10 +280,16 @@ export default function AdvancePaymentsPage() {
 
       {/* History Table */}
       <div className="glass-card">
-        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-3 justify-between">
           <h2 className="font-black text-gray-900 dark:text-white">
             {language === 'bn' ? 'অগ্রিম পেমেন্ট ইতিহাস' : 'Advance Payment History'}
           </h2>
+          <ExportButtons
+            name="advance-payments"
+            title="Advance Payments"
+            headers={['Date', 'Customer', 'Recorded By', 'Status', 'Amount']}
+            rows={(histData?.items ?? []).map((r) => [r.income_date, r.description?.replace('Advance payment for ', '') ?? '', r.created_by_name ?? '', r.status, r.amount])}
+          />
           {histData && (
             <span className="text-xs text-gray-500 font-semibold">
               {histData.total} {language === 'bn' ? 'টি রেকর্ড' : 'records'}

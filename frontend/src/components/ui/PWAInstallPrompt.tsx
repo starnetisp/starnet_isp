@@ -96,7 +96,7 @@ export default function PWAInstallPrompt() {
       role="dialog"
       aria-modal="true"
       aria-label="Install StarNet app"
-      className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[340px] z-[9999] animate-slide-up"
+      className="fixed bottom-20 md:!bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[340px] z-[9999] animate-slide-up"
     >
       <div className="relative overflow-hidden rounded-2xl border border-gray-200/70 dark:border-white/10 bg-white dark:bg-slate-900 shadow-2xl shadow-black/15 dark:shadow-black/60">
 

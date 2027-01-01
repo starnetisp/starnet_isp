@@ -5,7 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { swalConfirm, swalSuccess, swalError } from '@/lib/swal';
 import { useAppStore } from '@/store/store';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { downloadDocument } from '@/lib/exports';
+import { formatCurrency, formatDate, localDate } from '@/lib/utils';
 import { StatusBadge } from '@/components/ui/Badge';
 import Modal from '@/components/ui/Modal';
 import PaymentModal from '@/components/payments/PaymentModal';
@@ -31,7 +32,7 @@ export default function CustomerDetailDrawer({
   const [visible, setVisible] = useState(false);
   const [payInvoice, setPayInvoice] = useState<Invoice | null>(null);
   const [advanceOpen, setAdvanceOpen] = useState(false);
-  const [advanceForm, setAdvanceForm] = useState({ amount: '', payment_date: new Date().toISOString().slice(0, 10), notes: '' });
+  const [advanceForm, setAdvanceForm] = useState({ amount: '', payment_date: localDate(), notes: '' });
   const [advanceLoading, setAdvanceLoading] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -92,12 +93,43 @@ export default function CustomerDetailDrawer({
       });
       swalSuccess('Advance payment recorded!');
       setAdvanceOpen(false);
-      setAdvanceForm({ amount: '', payment_date: new Date().toISOString().slice(0, 10), notes: '' });
+      setAdvanceForm({ amount: '', payment_date: localDate(), notes: '' });
       qc.invalidateQueries({ queryKey: ['customer-detail', customerId] });
     } catch (err: any) {
       swalError('Failed', err.response?.data?.detail || 'Error');
     } finally {
       setAdvanceLoading(false);
+    }
+  };
+
+  const handleStatement = async () => {
+    if (!c) return;
+    try {
+      const { data: st } = await api.get(`/customers/${c.id}/statement`);
+      const money = (n: number) => formatCurrency(n, 'en');
+      await downloadDocument({
+        filename: `statement-${st.customer.customer_id}`,
+        title: 'Customer Statement',
+        party: {
+          label: 'Customer',
+          lines: [st.customer.name, `ID: ${st.customer.customer_id}  •  Phone: ${st.customer.phone}`, [st.customer.address, st.customer.area].filter(Boolean).join(', ')],
+        },
+        summary: [['Total billed', money(st.total_invoiced)], ['Total paid', money(st.total_paid)], ['Balance due', money(st.total_due)]],
+        sections: [
+          {
+            heading: 'Bills',
+            headers: ['Invoice', 'Month', 'Issue Date', 'Due Date', 'Status', 'Amount', 'Paid'],
+            rows: st.invoices.map((i: any) => [i.invoice_number, i.month_year, formatDate(i.issue_date), formatDate(i.due_date), i.status, i.final_amount, i.paid_amount]),
+          },
+          {
+            heading: 'Payments',
+            headers: ['Date', 'Method', 'Transaction ID', 'Received By', 'Amount'],
+            rows: st.payments.map((p: any) => [formatDate(p.payment_date), p.payment_method, p.transaction_id ?? '', p.received_by ?? '', p.amount]),
+          },
+        ],
+      });
+    } catch {
+      swalError('Failed', 'Could not create the statement.');
     }
   };
 
@@ -254,6 +286,12 @@ export default function CustomerDetailDrawer({
                     <i className="fa-solid fa-pen text-[10px]" aria-hidden="true" /> Edit
                   </button>
                 )}
+                <button
+                  onClick={handleStatement}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-brandRed text-white hover:bg-red-700 transition-colors"
+                >
+                  <i className="fa-solid fa-file-pdf text-[10px]" aria-hidden="true" /> {language === 'bn' ? 'স্টেটমেন্ট' : 'Statement'}
+                </button>
                 {canPay && firstUnpaid && (
                   <button
                     onClick={() => openPay(firstUnpaid)}

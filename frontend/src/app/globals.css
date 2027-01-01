@@ -8,6 +8,22 @@
 
 body {
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── v2 app canvas: soft brand glow behind the content ── */
+.app-canvas {
+  background-color: #f3f5f9;
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, rgba(227, 24, 55, 0.07), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 0%, rgba(59, 130, 246, 0.07), transparent 60%);
+}
+.dark .app-canvas {
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, rgba(227, 24, 55, 0.12), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 0%, rgba(59, 130, 246, 0.10), transparent 60%);
 }
 
 /* ── Global keyboard focus ring (a11y) ──────────
@@ -28,21 +44,19 @@ body {
 
 /* ── Glass Card ─────────────────────────────── */
 .glass-card {
-  @apply bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700;
-  backdrop-filter: blur(10px);
-  background-color: rgba(255, 255, 255, 0.95);
+  @apply rounded-2xl shadow-card border border-gray-200/80 dark:border-white/[0.07];
+  background-color: #ffffff;
 }
 .dark .glass-card {
-  background-color: rgba(30, 41, 59, 0.95);
+  background-color: #151f32;
 }
 
 /* ── Premium Cards ──────────────────────────── */
 .premium-card {
-  @apply bg-white dark:bg-slate-800 rounded-2xl shadow-md shadow-gray-200/30 dark:shadow-black/20 border border-gray-200/50 dark:border-gray-700/50;
-  transition: all 0.3s ease-in-out;
+  @apply bg-white dark:bg-[#151f32] rounded-2xl shadow-card border border-gray-200/80 dark:border-white/[0.07];
 }
 .premium-card:hover {
-  @apply shadow-lg shadow-gray-300/40 dark:shadow-black/30;
+  @apply shadow-lg;
 }
 
 /* ── Form Utilities ─────────────────────────── */
@@ -51,9 +65,9 @@ body {
 }
 
 .form-input {
-  @apply w-full px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200
-    dark:border-gray-700 text-sm text-gray-800 dark:text-gray-100 font-medium
-    focus:outline-none focus:ring-2 focus:ring-brandRed focus:border-transparent
+  @apply w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-gray-900/70 border border-gray-200 shadow-sm
+    dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 text-sm text-gray-800 dark:text-gray-100 font-medium
+    focus:outline-none focus:ring-4 focus:ring-brandRed/15 focus:border-brandRed
     placeholder-gray-400 dark:placeholder-gray-500 transition;
 }
 
@@ -71,12 +85,12 @@ body {
 .btn-primary {
   @apply px-4 py-2.5 rounded-xl bg-gradient-to-r from-brandRed to-red-700 hover:from-red-700 hover:to-red-800 active:from-red-800 active:to-red-900
     text-white text-sm font-bold transition-all duration-200
-    disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-red-200/50 dark:shadow-red-900/40
+    disabled:opacity-50 disabled:cursor-not-allowed shadow-brand hover:-translate-y-px active:translate-y-0
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900;
 }
 
 .btn-secondary {
-  @apply px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700
+  @apply px-4 py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 shadow-sm dark:border-white/10 dark:bg-gray-700
     dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-bold
     transition-all duration-200
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900;
@@ -113,25 +127,25 @@ body {
 
 /* ── Status Badges ──────────────────────────── */
 .badge-green {
-  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400;
+  @apply px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400;
 }
 .badge-orange {
-  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400;
+  @apply px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400;
 }
 .badge-red {
-  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400;
+  @apply px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400;
 }
 .badge-gray {
-  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400;
+  @apply px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400;
 }
 .badge-blue {
-  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400;
+  @apply px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400;
 }
 
 /* ── Scrollbar ──────────────────────────────── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { @apply bg-gray-100 dark:bg-gray-800 rounded-lg; }
-::-webkit-scrollbar-thumb { @apply bg-gray-400 dark:bg-slate-600 rounded-lg hover:bg-gray-500 dark:hover:bg-slate-500; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { @apply bg-gray-300 dark:bg-gray-700 rounded-full hover:bg-gray-400 dark:hover:bg-gray-600; }
 
 /* ── Animations ─────────────────────────────── */
 @keyframes fadeIn {
@@ -175,7 +189,7 @@ body {
 
 /* ── Table Utilities ────────────────────────── */
 .data-table { @apply w-full text-sm; }
-.data-table thead tr { @apply bg-gray-50 dark:bg-gray-900/50; }
+.data-table thead tr { @apply bg-gray-50/90 dark:bg-gray-900/60; }
 .data-table th {
   @apply px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400
     uppercase tracking-wider border-b border-gray-200 dark:border-gray-700;
@@ -185,7 +199,7 @@ body {
     dark:border-gray-700/50 font-medium;
 }
 .data-table tbody tr {
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors;
+  @apply hover:bg-brandRed/[0.03] dark:hover:bg-white/[0.03] transition-colors;
 }
 
 /* Responsive table wrapper */
@@ -298,7 +312,7 @@ body {
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900;
 }
 .tab-btn-active {
-  @apply bg-brandRed text-white shadow-md shadow-red-200/50 dark:shadow-red-900/30;
+  @apply bg-gradient-to-r from-brandRed to-red-600 text-white shadow-brand;
 }
 .tab-btn-inactive {
   @apply text-gray-600 dark:text-gray-300
@@ -363,4 +377,85 @@ body {
 }
 .finance-strip-value {
   @apply text-base font-black tabular-nums;
+}
+
+/* ── Large text option (header "Aa" menu) ───────────────────────── */
+html.large-text { font-size: 18px; }
+
+/* ── Confirm / success dialogs ──────────────────────────────────── */
+.swal-v2.swal2-popup { border-radius: 1.5rem; padding-bottom: 1.5rem; }
+.swal-v2-btn.swal2-styled { border-radius: 0.9rem; padding: 0.75rem 1.5rem; font-weight: 800; min-width: 7.5rem; }
+
+/* ── Phones: one card per table row (see useMobileCardTables) ───── */
+@media screen and (max-width: 640px) {
+  table[data-cards] { display: block; width: 100%; min-width: 0 !important; }
+  table[data-cards] thead { display: none; }
+  table[data-cards] tbody { display: block; padding: 0.5rem; }
+  table[data-cards] tbody tr {
+    @apply block mb-2.5 last:mb-0 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-3.5 py-1.5;
+  }
+  table[data-cards] tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 2.25rem;
+    padding: 0.35rem 0 !important;
+    text-align: right;
+    white-space: normal !important;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+  }
+  table[data-cards] tbody td:last-child { border-bottom: 0; }
+  table[data-cards] tbody td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  table[data-cards] tbody td[colspan] { justify-content: center; text-align: center; }
+  /* cells hidden by responsive utilities stay visible: a card has room for them */
+  table[data-cards] tbody td.hidden { display: flex; }
+  table[data-cards] tbody td:empty { display: none; }
+  table[data-cards] tfoot { display: block; padding: 0 0.5rem 0.5rem; }
+  table[data-cards] tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; }
+}
+
+/* ── Printing: let the page flow over as many sheets as needed ──── */
+@media print {
+  .app-canvas, .app-canvas > div, main { height: auto !important; overflow: visible !important; background: #fff !important; }
+  main { padding: 0 !important; }
+  table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+}
+
+/* paper-only blocks (report letterhead) */
+.pdf-only { display: none; }
+.exporting-pdf .pdf-only { display: block; }
+@media print { .pdf-only { display: block; } }
+
+/* ── Phones & small tablets: nothing scrolls sideways ───────────── */
+@media screen and (max-width: 767px) {
+  .tab-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .tab-bar .tab-btn {
+    justify-content: center;
+    min-width: 0;
+    min-height: 2.75rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    @apply bg-white dark:bg-white/[0.06] border border-gray-200 dark:border-white/10;
+  }
+  .tab-bar .tab-btn.tab-btn-active { @apply bg-brandRed border-brandRed; }
+  /* long words, ids and e-mail addresses wrap instead of pushing the page */
+  main { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 640px) {
+  table[data-cards] tbody td > * { min-width: 0; }
+  table[data-cards] tbody td input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 }

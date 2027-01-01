@@ -1,15 +1,20 @@
 import type { Config } from 'tailwindcss'
+import colors from 'tailwindcss/colors'
 
 const config: Config = {
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/lib/**/*.{js,ts}',
   ],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
+        // v2: slate-tinted neutrals so every `gray-*` utility matches the navy shell
+        gray:       colors.slate,
+        brandNavy:  '#0B1220',
         brandRed:   '#E31837',
         brandDark:  '#1A1A1A',
         brandGray:  '#F8FAFC',
@@ -25,8 +30,11 @@ const config: Config = {
         'gradient-brand': 'linear-gradient(135deg, #E31837 0%, #b91c1c 100%)',
       },
       boxShadow: {
-        'brand': '0 4px 24px -4px rgba(227, 24, 55, 0.35)',
-        'card':  '0 1px 3px 0 rgba(0,0,0,0.07), 0 1px 2px -1px rgba(0,0,0,0.07)',
+        'brand': '0 10px 30px -10px rgba(227, 24, 55, 0.55)',
+        'card':  '0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(15,23,42,0.12)',
+        'md':    '0 2px 4px -2px rgba(15,23,42,0.06), 0 8px 20px -10px rgba(15,23,42,0.14)',
+        'lg':    '0 4px 8px -4px rgba(15,23,42,0.06), 0 16px 36px -16px rgba(15,23,42,0.18)',
+        'xl':    '0 8px 16px -8px rgba(15,23,42,0.10), 0 28px 56px -24px rgba(15,23,42,0.28)',
       },
       borderRadius: {
         '2xl': '1rem',

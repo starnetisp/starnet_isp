@@ -3,9 +3,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from contextlib import asynccontextmanager
 import os
+import time
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# The business runs on Bangladesh time, the server on UTC: without this, money taken
+# between midnight and 6 am is booked on the previous day.
+if hasattr(time, "tzset"):  # Linux server; Windows would misread an IANA name in TZ
+    os.environ["TZ"] = os.getenv("APP_TIMEZONE", "Asia/Dhaka")
+    time.tzset()
 
 import logging
 
@@ -165,7 +172,7 @@ _docs_enabled = os.getenv("ENABLE_DOCS") == "true"
 app = FastAPI(
     title="StarNet Business OS API",
     description="ISP Billing & Management System by ABO Enterprise | © 2026 StarNet. All Rights Reserved.",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
     docs_url="/docs" if _docs_enabled else None,
     redoc_url="/redoc" if _docs_enabled else None,
@@ -208,7 +215,7 @@ async def root():
     return {
         "name": "StarNet Business OS API",
         "status": "online",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "health": "/health",
     }
 

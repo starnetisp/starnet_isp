@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalSuccess, swalError } from '@/lib/swal';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
 import CustomerModal from '@/components/customers/CustomerModal';
@@ -77,6 +78,18 @@ export default function CustomersPage() {
   };
 
   const openAdd = () => { setEditing(null); setModalOpen(true); };
+
+  // Deep links from the header: ?q=<search> and ?new=1
+  const router = useRouter();
+  const params = useSearchParams();
+  useEffect(() => {
+    const q = params.get('q');
+    const isNew = params.get('new');
+    if (q === null && !isNew) return;
+    if (q !== null) { setSearch(q); setPage(1); }
+    if (isNew) openAdd();
+    router.replace('/dashboard/customers', { scroll: false });
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
   const openEdit = (c: Customer) => { setEditing(c); setModalOpen(true); };
   const openDetail = (c: Customer) => setDrawerCustomer(c);
 
@@ -113,15 +126,15 @@ export default function CustomersPage() {
 
   const handleExportCSV = () => {
     const rows = getExportRows().map(r => r.map(String));
-    downloadCSV(`customers-${new Date().toISOString().slice(0, 10)}.csv`, [exportHeaders, ...rows]);
+    downloadCSV(`customers-${localDate()}.csv`, [exportHeaders, ...rows]);
   };
 
   const handleExportXLSX = () => {
-    downloadXLSX(`customers-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Customers');
+    downloadXLSX(`customers-${localDate()}`, exportHeaders, getExportRows(), 'Customers');
   };
 
   const handleExportPDF = () => {
-    downloadPDF(`customers-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Customers');
+    downloadPDF(`customers-${localDate()}`, exportHeaders, getExportRows(), 'Customers');
   };
 
   return (

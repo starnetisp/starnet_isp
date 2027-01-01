@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { LogoImage } from '@/components/ui/StarNetLogo';
+import Credits from '@/components/ui/Credits';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,158 +54,158 @@ export default function LoginPage() {
 
   const themeIcon = theme === 'dark' ? 'fa-moon' : theme === 'light' ? 'fa-sun' : 'fa-adjust';
 
+  const bnLang = language === 'bn';
+  const features = [
+    { icon: 'fa-users', title: bnLang ? 'গ্রাহক ব্যবস্থাপনা' : 'Customer management', text: bnLang ? 'প্যাকেজ, সংযোগ ও বকেয়া এক জায়গায়' : 'Packages, connections and dues in one place' },
+    { icon: 'fa-file-invoice-dollar', title: bnLang ? 'স্বয়ংক্রিয় বিলিং' : 'Billing & collections', text: bnLang ? 'ইনভয়েস, রসিদ ও পিডিএফ এক ক্লিকে' : 'Invoices, receipts and PDF in one click' },
+    { icon: 'fa-chart-line', title: bnLang ? 'হিসাব ও রিপোর্ট' : 'Accounts & reports', text: bnLang ? 'দৈনিক-মাসিক আয়-ব্যয় ও লাভ' : 'Daily and monthly income, expense and profit' },
+  ];
+  const field = 'w-full pl-11 py-3.5 rounded-2xl bg-white dark:bg-gray-900/70 border border-gray-200 dark:border-gray-700 shadow-sm text-sm text-gray-800 dark:text-gray-100 font-medium placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-brandRed/15 focus:border-brandRed transition';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900 p-4">
+    <div className="min-h-screen app-canvas lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* Brand panel — desktop only */}
+      <aside className="hidden lg:flex relative overflow-hidden flex-col justify-between p-12 xl:p-16 bg-brandNavy text-white">
+        <div aria-hidden="true" className="absolute -top-32 -right-24 w-[28rem] h-[28rem] rounded-full bg-brandRed/35 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-40 -left-24 w-[30rem] h-[30rem] rounded-full bg-blue-600/25 blur-3xl" />
 
-      {/* Top-right controls */}
-      <div className="fixed top-4 right-4 flex items-center gap-2 z-10">
-        <button
-          onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-          className="px-3 py-1.5 rounded-xl text-xs font-black bg-white/90 dark:bg-slate-800/90 shadow-md text-gray-700 dark:text-gray-200 hover:bg-brandRed hover:text-white transition-all border border-gray-200 dark:border-gray-700 active:scale-95 backdrop-blur-sm"
-        >
-          {language === 'en' ? 'বাং' : 'EN'}
-        </button>
-        <button
-          onClick={cycleTheme}
-          title={theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : 'System'}
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/90 dark:bg-slate-800/90 shadow-md text-gray-600 dark:text-gray-300 hover:bg-brandRed hover:text-white transition-all border border-gray-200 dark:border-gray-700 active:scale-95 backdrop-blur-sm"
-        >
-          <i className={`fa-solid ${themeIcon} text-sm`} />
-        </button>
-      </div>
+        <div className="relative w-fit bg-white rounded-2xl px-5 py-3 shadow-xl">
+          <LogoImage width={170} height={70} priority />
+        </div>
 
-      {/* Card */}
-      <div className="w-full max-w-[360px] fade-in">
-        <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl shadow-gray-200/60 dark:shadow-black/60 border border-gray-100 dark:border-gray-700 overflow-hidden">
-
-          {/* Premium Dark Navy Header with Logo */}
-          <div className="bg-gradient-to-br from-slate-800 via-slate-800 to-slate-900 dark:from-slate-900 dark:to-slate-950 px-8 pt-8 pb-7 flex justify-center relative overflow-hidden">
-            {/* Subtle background pattern effect */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 right-0 w-40 h-40 bg-brandRed rounded-full blur-3xl"></div>
-              <div className="absolute bottom-0 left-0 w-40 h-40 bg-blue-500 rounded-full blur-3xl"></div>
-            </div>
-            {/* Logo container with premium styling */}
-            <div className="relative z-10">
-              <LogoImage width={220} height={110} priority className="max-w-full" containerBg="premium-dark" />
-            </div>
-          </div>
-
-          {/* Form */}
-          <div className="px-7 pt-7 pb-6">
-            <p className="text-center text-sm font-bold text-gray-800 dark:text-gray-100 mb-7">
-              {language === 'bn' ? 'আপনার অ্যাকাউন্টে সাইন ইন করুন' : 'Sign in to your account'}
-            </p>
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Username */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-widest">
-                  {language === 'bn' ? 'ব্যবহারকারীর নাম' : 'Username'}
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
-                    <i className="fa-solid fa-user text-sm" />
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="Enter username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                    autoComplete="username"
-                    className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-slate-900/60 border border-gray-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-100 font-medium focus:outline-none focus:ring-2 focus:ring-brandRed focus:border-transparent placeholder-gray-400 dark:placeholder-gray-500 transition"
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-widest">
-                  {language === 'bn' ? 'পাসওয়ার্ড' : 'Password'}
-                </label>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
-                    <i className="fa-solid fa-lock text-sm" />
-                  </span>
-                  <input
-                    type={showPw ? 'text' : 'password'}
-                    placeholder="••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    className="w-full pl-11 pr-12 py-3 rounded-xl bg-gray-50 dark:bg-slate-900/60 border border-gray-200 dark:border-gray-600 text-sm text-gray-800 dark:text-gray-100 font-medium focus:outline-none focus:ring-2 focus:ring-brandRed focus:border-transparent placeholder-gray-400 dark:placeholder-gray-500 transition"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-                  >
-                    <i className={`fa-solid text-sm ${showPw ? 'fa-eye-slash' : 'fa-eye'}`} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Error */}
-              {error && (
-                <div className="flex items-start gap-2.5 p-3.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-xs font-semibold">
-                  <i className="fa-solid fa-circle-exclamation shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brandRed to-red-700 hover:from-red-700 hover:to-red-800 active:from-red-800 active:to-red-900 text-white text-sm font-black transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-red-200/50 dark:shadow-red-900/40 mt-2 active:scale-[0.98]"
-              >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <i className="fa-solid fa-spinner fa-spin" />
-                    {t.common.loading}
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    <i className="fa-solid fa-right-to-bracket" />
-                    {language === 'bn' ? 'নিরাপদ লগইন' : 'Secure Login'}
-                  </span>
-                )}
-              </button>
-            </form>
-          </div>
-
-          {/* Footer */}
-          <div className="border-t border-gray-100 dark:border-gray-700">
-            <a
-              href="https://mumainsumon.netlify.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-0.5 px-7 py-4 hover:bg-gray-50 dark:hover:bg-slate-700/40 transition-colors group"
-            >
-              <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                {t.brand.developer}{' '}
-                <span className="font-bold text-brandRed group-hover:underline">
-                  {t.brand.developerName}
+        <div className="relative max-w-lg">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            Business OS 2.0
+          </span>
+          <h1 className="mt-5 text-4xl xl:text-5xl font-black leading-tight tracking-tight">
+            {bnLang ? 'আপনার ইন্টারনেট ব্যবসা, সম্পূর্ণ নিয়ন্ত্রণে' : 'Run your internet business with complete control'}
+          </h1>
+          <ul className="mt-10 space-y-4">
+            {features.map((f) => (
+              <li key={f.icon} className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.06] border border-white/10">
+                <span className="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-brandRed to-red-700 flex items-center justify-center shadow-brand">
+                  <i className={`fa-solid ${f.icon}`} />
                 </span>
+                <span>
+                  <span className="block font-bold">{f.title}</span>
+                  <span className="block text-sm text-slate-300">{f.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative text-xs text-slate-400">StarNet — a higher speed internet</p>
+      </aside>
+
+      {/* Form column */}
+      <main className="min-h-screen flex flex-col px-5 py-4">
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
+            className="btn-secondary !px-3.5 !py-2 !text-xs"
+          >
+            {language === 'en' ? 'বাংলা' : 'English'}
+          </button>
+          <button
+            type="button"
+            onClick={cycleTheme}
+            title={theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : 'System'}
+            aria-label="Change theme"
+            className="btn-secondary !px-3 !py-2"
+          >
+            <i className={`fa-solid ${themeIcon} text-sm`} />
+          </button>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center py-8">
+          <div className="w-full max-w-[400px] fade-in">
+            <div className="lg:hidden mx-auto mb-6 w-fit bg-white rounded-2xl px-5 py-3 shadow-lg">
+              <LogoImage width={190} height={80} priority />
+            </div>
+
+            <div className="glass-card !rounded-3xl !shadow-xl p-6 sm:p-8">
+              <h2 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">
+                {bnLang ? 'স্বাগতম 👋' : 'Welcome back 👋'}
+              </h2>
+              <p className="mt-1 mb-6 text-sm text-gray-500 dark:text-gray-400">
+                {bnLang ? 'আপনার অ্যাকাউন্টে সাইন ইন করুন' : 'Sign in to your account'}
               </p>
-              <p className="text-[10px] font-bold text-brandRed group-hover:underline">
-                {t.brand.poweredBy}
-              </p>
-              <p className="text-[9px] text-gray-400 dark:text-gray-600 mt-0.5">
-                {t.brand.copyright}
-              </p>
-            </a>
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label htmlFor="username" className="form-label">
+                    {bnLang ? 'ব্যবহারকারীর নাম' : 'Username'}
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
+                      <i className="fa-solid fa-user text-sm" />
+                    </span>
+                    <input
+                      id="username"
+                      type="text"
+                      placeholder={bnLang ? 'ইউজারনেম লিখুন' : 'Enter username'}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      required
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      className={`${field} pr-4`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="password" className="form-label">
+                    {bnLang ? 'পাসওয়ার্ড' : 'Password'}
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-gray-400">
+                      <i className="fa-solid fa-lock text-sm" />
+                    </span>
+                    <input
+                      id="password"
+                      type={showPw ? 'text' : 'password'}
+                      placeholder="••••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      className={`${field} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw(!showPw)}
+                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex items-center px-4 rounded-r-2xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                      <i className={`fa-solid text-sm ${showPw ? 'fa-eye-slash' : 'fa-eye'}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl text-red-600 dark:text-red-400 text-xs font-semibold">
+                    <i className="fa-solid fa-circle-exclamation shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <button type="submit" disabled={loading} className="btn-primary w-full !py-3.5 !rounded-2xl !font-black">
+                  <span className="flex items-center justify-center gap-2">
+                    <i className={`fa-solid ${loading ? 'fa-spinner fa-spin' : 'fa-right-to-bracket'}`} />
+                    {loading ? t.common.loading : bnLang ? 'নিরাপদ লগইন' : 'Secure Login'}
+                  </span>
+                </button>
+              </form>
+            </div>
           </div>
         </div>
 
-        {/* Version */}
-        <p className="text-center text-[10px] text-gray-400 dark:text-gray-600 mt-3">
-          StarNet Business OS v1.0.0
-        </p>
-      </div>
+        <Credits className="pb-2" />
+      </main>
     </div>
   );
 }

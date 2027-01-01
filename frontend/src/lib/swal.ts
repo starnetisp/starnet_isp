@@ -5,10 +5,10 @@ const dark = () =>
   document.documentElement.classList.contains('dark');
 
 export const swalTheme = () => ({
-  background: dark() ? '#1e293b' : '#ffffff',
+  background: dark() ? '#151f32' : '#ffffff',
   color:      dark() ? '#f1f5f9' : '#1e293b',
   confirmButtonColor: '#E31837',
-  customClass: { popup: 'rounded-2xl shadow-2xl' },
+  customClass: { popup: 'swal-v2', confirmButton: 'swal-v2-btn', cancelButton: 'swal-v2-btn' },
 });
 
 export const swalSuccess = (title: string, text?: string) =>
@@ -39,5 +39,7 @@ export const swalConfirm = (opts: {
     confirmButtonColor: opts.confirmButtonColor ?? '#E31837',
     cancelButtonColor: '#6B7280',
     confirmButtonText: opts.confirmText ?? 'Confirm',
+    reverseButtons: true,
+    focusCancel: true,
     cancelButtonText: opts.cancelText ?? 'Cancel',
   });

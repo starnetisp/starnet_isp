@@ -5,10 +5,13 @@ import { useAppStore } from '@/store/store';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { LogoImage } from '@/components/ui/StarNetLogo';
-import { PREMIUM_SURFACES, PREMIUM_DEPTH } from '@/lib/design-tokens';
+import GlobalSearch from '@/components/layout/GlobalSearch';
+import QuickAdd from '@/components/layout/QuickAdd';
+import DisplayMenu from '@/components/layout/DisplayMenu';
+import { pageHint } from '@/lib/pageHints';
 
 const PAGE_TITLES: Record<string, string> = {
+  '/dashboard/help': 'help',
   '/dashboard':                        'dashboard',
   '/dashboard/customers':              'customers',
   '/dashboard/billing':                'billing',
@@ -33,46 +36,35 @@ const PAGE_TITLES: Record<string, string> = {
 
 export default function Header() {
   const pathname = usePathname();
-  const { toggleSidebar, theme, setTheme, language, setLanguage } = useAppStore();
+  const { language, setLanguage } = useAppStore();
   const t = language === 'bn' ? bn : en;
   const { isOnline, pending, syncing, sync } = useOfflineSync();
 
   const titleKey = Object.entries(PAGE_TITLES)
-    .reverse()
+    .sort((a, b) => b[0].length - a[0].length)
     .find(([path]) => pathname.startsWith(path))?.[1] || 'dashboard';
 
-  const getTitle = () => (t.nav as Record<string, string>)[titleKey] ?? t.nav.dashboard;
-
-  const cycleTheme = () => {
-    const order: Array<'light' | 'dark' | 'system'> = ['light', 'dark', 'system'];
-    setTheme(order[(order.indexOf(theme) + 1) % order.length]);
-  };
-
-  const themeIcon = theme === 'dark' ? 'fa-moon' : theme === 'light' ? 'fa-sun' : 'fa-circle-half-stroke';
+  const getTitle = () =>
+    titleKey === 'help'
+      ? language === 'bn' ? 'সাহায্য' : 'Help'
+      : (t.nav as Record<string, string>)[titleKey] ?? t.nav.dashboard;
 
   return (
-    <header className={`sticky top-0 z-30 ${PREMIUM_SURFACES.headerLight} px-4 py-3 flex items-center gap-3 no-print ${PREMIUM_DEPTH.medium}`}>
-      {/* Hamburger */}
-      <button
-        onClick={toggleSidebar}
-        className="md:hidden flex items-center justify-center w-9 h-9 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-        aria-label="Toggle menu"
-      >
-        <i className="fa-solid fa-bars text-lg" />
-      </button>
-
-      {/* Mobile logo */}
-      <div className="md:hidden shrink-0">
-        <LogoImage width={76} height={34} />
+    <header className="sticky top-0 z-30 px-3 md:px-6 py-3 flex items-center gap-2 sm:gap-3 no-print bg-white/75 dark:bg-brandNavy/75 backdrop-blur-xl border-b border-gray-200/70 dark:border-white/[0.07]">
+      <div className="flex-1 min-w-0">
+        <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight leading-tight">
+          {getTitle()}
+        </h2>
+        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+          {pageHint(pathname, language)}
+        </p>
       </div>
 
-      {/* Page title */}
-      <h2 className="flex-1 text-lg font-black text-brandDark dark:text-white truncate tracking-tight">
-        {getTitle()}
-      </h2>
+      <GlobalSearch />
+      <QuickAdd />
 
       {/* Controls */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
 
         {/* Network + Sync indicator */}
         {!isOnline ? (
@@ -101,7 +93,7 @@ export default function Header() {
         ) : (
           <div
             title="Online — all synced"
-            className="hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold"
+            className="hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-semibold"
           >
             <i className="fa-solid fa-circle text-[8px]" />
             <span>Online</span>
@@ -111,20 +103,13 @@ export default function Header() {
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-          className="px-3 py-1.5 rounded-xl text-xs font-black bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-brandRed hover:text-white transition-all"
+          className="h-10 px-2.5 sm:px-3 rounded-xl text-xs font-black bg-gray-100 dark:bg-white/[0.07] text-gray-700 dark:text-gray-200 hover:bg-brandRed hover:text-white transition-all"
           title="Toggle Language"
         >
           {language === 'en' ? 'বাং' : 'EN'}
         </button>
 
-        {/* Theme Toggle */}
-        <button
-          onClick={cycleTheme}
-          className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-brandRed hover:text-white transition-all"
-          title={`Theme: ${theme}`}
-        >
-          <i className={`fa-solid ${themeIcon} text-sm`} />
-        </button>
+        <DisplayMenu />
       </div>
     </header>
   );

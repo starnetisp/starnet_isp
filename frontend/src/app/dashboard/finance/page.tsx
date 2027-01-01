@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalError } from '@/lib/swal';
 import api from '@/lib/api';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import { useAppStore } from '@/store/store';
 
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -51,16 +52,26 @@ export default function FinancePage() {
   const { language } = useAppStore();
   const [tab, setTab] = useState<Tab>('summary');
   const [modal, setModal] = useState<Modal>(null);
-  const [transferForm, setTransferForm] = useState({ from_account_id: '', to_account_id: '', amount: '', description: '', transaction_date: new Date().toISOString().slice(0, 10) });
+  const [transferForm, setTransferForm] = useState({ from_account_id: '', to_account_id: '', amount: '', description: '', transaction_date: localDate() });
   const [partnerSearch, setPartnerSearch] = useState('');
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
   const [partnerForm, setPartnerForm] = useState({ ...PARTNER_EMPTY });
   const [newOwnership, setNewOwnership] = useState({ pct: 0, reason: '' });
-  const [incomeForm, setIncomeForm] = useState({ category: 'subscription', amount: 0, description: '', income_date: new Date().toISOString().slice(0, 10), fund_account_id: '', reference: '' });
-  const [expenseForm, setExpenseForm] = useState({ category: 'salary', amount: 0, description: '', expense_date: new Date().toISOString().slice(0, 10), fund_account_id: '', reference: '', receipt_number: '' });
+  const [incomeForm, setIncomeForm] = useState({ category: 'subscription', amount: 0, description: '', income_date: localDate(), fund_account_id: '', reference: '' });
+  const [expenseForm, setExpenseForm] = useState({ category: 'salary', amount: 0, description: '', expense_date: localDate(), fund_account_id: '', reference: '', receipt_number: '' });
   const [accountForm, setAccountForm] = useState({ name: '', account_type: 'cash', bank_name: '', account_number: '', balance: 0, notes: '' });
 
   const fmt = (n?: number) => formatCurrency(n ?? 0, language);
+
+  // Deep links from the header "New" button: ?new=income | expense
+  const router = useRouter();
+  const params = useSearchParams();
+  useEffect(() => {
+    const kind = params.get('new');
+    if (kind !== 'income' && kind !== 'expense') return;
+    setModal(kind);
+    router.replace('/dashboard/finance', { scroll: false });
+  }, [params, router]);
 
   const { data: summary } = useQuery({
     queryKey: ['finance-summary'],
@@ -183,7 +194,7 @@ export default function FinancePage() {
       qc.invalidateQueries({ queryKey: ['finance-transactions'] });
       qc.invalidateQueries({ queryKey: ['finance-summary'] });
       setModal(null);
-      setTransferForm({ from_account_id: '', to_account_id: '', amount: '', description: '', transaction_date: new Date().toISOString().slice(0, 10) });
+      setTransferForm({ from_account_id: '', to_account_id: '', amount: '', description: '', transaction_date: localDate() });
     },
     onError: (e: any) => swalError(e.response?.data?.detail || 'Transfer failed'),
   });
@@ -225,21 +236,21 @@ export default function FinancePage() {
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Reference'];
                 const rows = (incomeData?.items ?? []).map((i: any) => [i.category, i.description ?? '', String(i.amount), i.income_date ?? '', i.status ?? '', i.reference ?? '']);
-                downloadCSV(`income-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+                downloadCSV(`income-${localDate()}.csv`, [headers, ...rows]);
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                 <i className="fa-solid fa-file-csv" /> CSV
               </button>
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Reference'];
                 const rows = (incomeData?.items ?? []).map((i: any) => [i.category, i.description ?? '', i.amount, i.income_date ?? '', i.status ?? '', i.reference ?? '']);
-                downloadXLSX(`income-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Income');
+                downloadXLSX(`income-${localDate()}`, headers, rows, 'Income');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
               </button>
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Reference'];
                 const rows = (incomeData?.items ?? []).map((i: any) => [i.category, i.description ?? '', i.amount, i.income_date ?? '', i.status ?? '', i.reference ?? '']);
-                downloadPDF(`income-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Income');
+                downloadPDF(`income-${localDate()}`, headers, rows, 'Income');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
                 <i className="fa-solid fa-file-pdf" /> PDF
               </button>
@@ -253,21 +264,21 @@ export default function FinancePage() {
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Receipt #'];
                 const rows = (expenseData?.items ?? []).map((e: any) => [e.category, e.description ?? '', String(e.amount), e.expense_date ?? '', e.status ?? '', e.receipt_number ?? '']);
-                downloadCSV(`expenses-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+                downloadCSV(`expenses-${localDate()}.csv`, [headers, ...rows]);
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                 <i className="fa-solid fa-file-csv" /> CSV
               </button>
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Receipt #'];
                 const rows = (expenseData?.items ?? []).map((e: any) => [e.category, e.description ?? '', e.amount, e.expense_date ?? '', e.status ?? '', e.receipt_number ?? '']);
-                downloadXLSX(`expenses-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Expenses');
+                downloadXLSX(`expenses-${localDate()}`, headers, rows, 'Expenses');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
               </button>
               <button onClick={() => {
                 const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Receipt #'];
                 const rows = (expenseData?.items ?? []).map((e: any) => [e.category, e.description ?? '', e.amount, e.expense_date ?? '', e.status ?? '', e.receipt_number ?? '']);
-                downloadPDF(`expenses-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Expenses');
+                downloadPDF(`expenses-${localDate()}`, headers, rows, 'Expenses');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
                 <i className="fa-solid fa-file-pdf" /> PDF
               </button>
@@ -286,21 +297,21 @@ export default function FinancePage() {
               <button onClick={() => {
                 const headers = ['From Account', 'To Account', 'Amount', 'Date', 'Description'];
                 const rows = (txData?.items ?? []).map((t: any) => [t.from_account_name ?? '', t.to_account_name ?? '', String(t.amount), t.transaction_date ?? '', t.description ?? '']);
-                downloadCSV(`transactions-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+                downloadCSV(`transactions-${localDate()}.csv`, [headers, ...rows]);
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                 <i className="fa-solid fa-file-csv" /> CSV
               </button>
               <button onClick={() => {
                 const headers = ['From Account', 'To Account', 'Amount', 'Date', 'Description'];
                 const rows = (txData?.items ?? []).map((t: any) => [t.from_account_name ?? '', t.to_account_name ?? '', t.amount, t.transaction_date ?? '', t.description ?? '']);
-                downloadXLSX(`transactions-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Transactions');
+                downloadXLSX(`transactions-${localDate()}`, headers, rows, 'Transactions');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
               </button>
               <button onClick={() => {
                 const headers = ['From Account', 'To Account', 'Amount', 'Date', 'Description'];
                 const rows = (txData?.items ?? []).map((t: any) => [t.from_account_name ?? '', t.to_account_name ?? '', t.amount, t.transaction_date ?? '', t.description ?? '']);
-                downloadPDF(`transactions-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Transactions');
+                downloadPDF(`transactions-${localDate()}`, headers, rows, 'Transactions');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
                 <i className="fa-solid fa-file-pdf" /> PDF
               </button>

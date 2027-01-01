@@ -5,7 +5,7 @@ import Swal from 'sweetalert2';
 import { swalConfirm, swalSuccess, swalError, swalTheme } from '@/lib/swal';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
+import { downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
 import type { IAMUser, RoleSimple } from '@/types';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
@@ -221,21 +221,21 @@ export default function UsersPage() {
           <button onClick={() => {
             const headers = ['Name', 'Username', 'Email', 'Phone', 'Role', 'Status'];
             const rows = users.map(u => [u.name, u.username, u.email ?? '', u.phone ?? '', u.role, u.is_suspended ? 'Suspended' : u.is_active ? 'Active' : 'Inactive']);
-            downloadCSV(`users-${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+            downloadCSV(`users-${localDate()}.csv`, [headers, ...rows]);
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
             <i className="fa-solid fa-file-csv" /> CSV
           </button>
           <button onClick={() => {
             const headers = ['Name', 'Username', 'Email', 'Phone', 'Role', 'Status'];
             const rows = users.map(u => [u.name, u.username, u.email ?? '', u.phone ?? '', u.role, u.is_suspended ? 'Suspended' : u.is_active ? 'Active' : 'Inactive']);
-            downloadXLSX(`users-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Users');
+            downloadXLSX(`users-${localDate()}`, headers, rows, 'Users');
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <i className="fa-solid fa-file-excel" /> Excel
           </button>
           <button onClick={() => {
             const headers = ['Name', 'Username', 'Email', 'Phone', 'Role', 'Status'];
             const rows = users.map(u => [u.name, u.username, u.email ?? '', u.phone ?? '', u.role, u.is_suspended ? 'Suspended' : u.is_active ? 'Active' : 'Inactive']);
-            downloadPDF(`users-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Users');
+            downloadPDF(`users-${localDate()}`, headers, rows, 'Users');
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
             <i className="fa-solid fa-file-pdf" /> PDF
           </button>
