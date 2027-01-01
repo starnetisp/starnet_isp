@@ -223,6 +223,14 @@ async def api_health():
     return {"status": "ok", "api_version": "v1", "powered_by": "ABO Enterprise"}
 
 
+@app.get("/api/v1/health/db")
+def db_health():
+    """Touches the database, so a scheduled ping keeps the free Supabase project active."""
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
