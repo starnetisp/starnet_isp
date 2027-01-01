@@ -60,7 +60,7 @@ export default function OfflinePage() {
           <h1 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
             অফলাইন
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+          <p className="text-sm text-gray-500 dark:text-gray-500 leading-relaxed">
             ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।<br />
             নেটওয়ার্ক ফিরে এলে স্বয়ংক্রিয়ভাবে রিফ্রেশ হবে।
           </p>
@@ -84,8 +84,8 @@ export default function OfflinePage() {
           {!retrying && (
             <div className="mt-3">
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-[11px] text-gray-400 dark:text-gray-500">স্বয়ংক্রিয় retry</span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 tabular-nums">{retryIn}s</span>
+                <span className="text-[11px] text-gray-500 dark:text-gray-400">স্বয়ংক্রিয় retry</span>
+                <span className="text-[11px] text-gray-500 dark:text-gray-500 tabular-nums">{retryIn}s</span>
               </div>
               <div className="h-1 w-full rounded-full bg-gray-200 dark:bg-slate-800 overflow-hidden">
                 <div
@@ -99,7 +99,7 @@ export default function OfflinePage() {
 
         {/* Quick links — cached pages */}
         <div className="mb-6">
-          <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3 text-center">
+          <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-500 uppercase tracking-wider mb-3 text-center">
             ক্যাশড পেজে যান
           </p>
           <div className="grid grid-cols-2 gap-2.5">
@@ -109,15 +109,15 @@ export default function OfflinePage() {
                 href={href}
                 className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 hover:border-brandRed/30 hover:bg-red-50/50 dark:hover:bg-brandRed/5 transition-colors group"
               >
-                <i className={`fa-solid ${icon} text-gray-400 dark:text-gray-500 group-hover:text-brandRed text-sm transition-colors`} />
-                <span className="text-xs font-semibold text-gray-600 dark:text-gray-400 group-hover:text-brandRed transition-colors">{label}</span>
+                <i className={`fa-solid ${icon} text-gray-500 dark:text-gray-500 group-hover:text-brandRed text-sm transition-colors`} />
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-500 group-hover:text-brandRed transition-colors">{label}</span>
               </a>
             ))}
           </div>
         </div>
 
         {/* Footer note */}
-        <p className="text-center text-[11px] text-gray-400 dark:text-gray-600">
+        <p className="text-center text-[11px] text-gray-500 dark:text-gray-400">
           <i className="fa-solid fa-circle-info mr-1" />
           আগে দেখা পেজগুলো অফলাইনেও চালু থাকে
         </p>

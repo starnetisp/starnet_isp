@@ -32,7 +32,8 @@ export const metadata: Metadata = {
   applicationName: "StarNet Business OS",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // "default" keeps the app below the iPhone clock and notch
+    statusBarStyle: "default",
     title: "StarNet OS",
     startupImage: [{ url: "/icons/apple-touch-icon.png" }],
   },
@@ -87,7 +88,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFCF5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F172A" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1220" },
   ],
   colorScheme: "light dark",
   width: "device-width",
@@ -102,11 +103,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className="">
       <head>
-        {/* Favicon — all browsers */}
-        <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
-        <link rel="icon" href="/icons/favicon-16.png" type="image/png" sizes="16x16" />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" />
-        <link rel="manifest" href="/manifest.json" />
+        {/* icons and manifest come from `metadata` above */}
+        {/* Saved theme before the first paint, so dark mode never opens with a white flash */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=(JSON.parse(localStorage.getItem('starnet-store'))||{}).state;t=t&&t.theme;if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(localStorage.getItem('starnet_large_text')==='1')document.documentElement.classList.add('large-text')}catch(e){}` }} />
         {/* Capture beforeinstallprompt before React mounts — event fires only once */}
         <script dangerouslySetInnerHTML={{ __html: `window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaPrompt=e;});` }} />
       </head>

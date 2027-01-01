@@ -48,7 +48,7 @@ function AssignModal({
   const [assignedDate] = useState(localDate());
   const [saving, setSaving] = useState(false);
 
-  const { data: collectors } = useQuery<{ items: { id: number; name: string; role: string }[] }>({
+  const { data: collectors } = useQuery<{ items: { id: number; name: string; role: string; is_active: boolean }[] }>({
     queryKey: ['collectors'],
     queryFn: async () => (await api.get('/iam/users?limit=100')).data,
   });
@@ -91,7 +91,7 @@ function AssignModal({
             <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Select Collector *</label>
             <select className="form-input w-full" value={collectorId} onChange={(e) => setCollectorId(e.target.value)} required>
               <option value="">Choose collector...</option>
-              {(collectors?.items ?? []).map((u) => (
+              {(collectors?.items ?? []).filter((u) => u.is_active !== false).map((u) => (
                 <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
               ))}
             </select>
@@ -232,7 +232,7 @@ export default function OperationsPage() {
               Unpaid & Overdue Invoices
             </h3>
             <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
-              {filteredDue.length} invoice{filteredDue.length !== 1 ? 's' : ''}
+              {language === 'bn' ? `${filteredDue.length}টি বিল` : `${filteredDue.length} invoice${filteredDue.length !== 1 ? 's' : ''}`}
             </span>
           </div>
 
@@ -292,11 +292,11 @@ export default function OperationsPage() {
                         <td className="px-4 py-2.5 text-center">
                           <button
                             onClick={() => setAssigningInvoice(inv)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-2.5 rounded-lg text-xs font-bold bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50 transition-colors"
                             title="Assign to collector"
                           >
-                            <i className="fa-solid fa-user-check text-[9px]" />
-                            Assign
+                            <i className="fa-solid fa-user-check text-[10px]" />
+                            {language === 'bn' ? 'দায়িত্ব দিন' : 'Assign'}
                           </button>
                         </td>
                       </tr>

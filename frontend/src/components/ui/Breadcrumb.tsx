@@ -13,7 +13,7 @@ interface Props {
 
 export default function Breadcrumb({ items }: Props) {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-1">
+    <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-1">
       {items.map((item, i) => (
         <span key={i} className="flex items-center gap-1.5">
           {i > 0 && <i className="fa-solid fa-chevron-right text-[9px] text-gray-300 dark:text-gray-600" aria-hidden="true" />}

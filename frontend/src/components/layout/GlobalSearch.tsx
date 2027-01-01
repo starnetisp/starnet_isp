@@ -115,7 +115,7 @@ export default function GlobalSearch() {
                 placeholder={bnLang ? 'নাম, ফোন, আইডি, এলাকা বা পেজ লিখুন' : 'Name, phone, ID, area or page'}
                 className="flex-1 min-w-0 py-4 bg-transparent text-base font-semibold text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none"
               />
-              <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-gray-400 px-2 py-1 rounded-lg border border-gray-200 dark:border-white/10">
+              <button type="button" onClick={() => setOpen(false)} className="text-xs font-bold text-gray-500 min-h-[2.25rem] px-3 rounded-lg border border-gray-200 dark:border-white/10">
                 {bnLang ? 'বন্ধ' : 'Close'}
               </button>
             </form>

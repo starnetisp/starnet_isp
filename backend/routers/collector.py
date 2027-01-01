@@ -103,6 +103,8 @@ async def create_assignment(
     collector = db.query(User).filter(User.id == data.collector_id).first()
     if not collector:
         raise HTTPException(status_code=404, detail="Collector not found")
+    if not collector.is_active:
+        raise HTTPException(status_code=400, detail="This account is deactivated; choose another collector")
 
     # Allow only one active assignment per invoice
     existing = db.query(CollectionAssignment).filter(

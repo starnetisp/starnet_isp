@@ -2,7 +2,7 @@
 
 import { useAppStore } from '@/store/store';
 
-/** One-tap day/night switch. "Auto" stays available in the display menu. */
+/** One-tap day/night switch. "Follow the phone" stays available in the display menu. */
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const { setTheme, language } = useAppStore();
   const label = language === 'bn' ? 'দিন / রাত মোড' : 'Day / night mode';

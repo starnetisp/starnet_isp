@@ -294,7 +294,7 @@ export default function DashboardPage() {
               </h3>
               <Link
                 href="/dashboard/reports"
-                className="text-[10px] font-bold text-brandRed hover:underline shrink-0"
+                className="inline-block py-2 px-2 -my-2 text-[11px] font-bold text-brandRed hover:underline shrink-0"
               >
                 {language === 'bn' ? 'সব দেখুন' : 'View all'}
               </Link>
@@ -344,7 +344,7 @@ export default function DashboardPage() {
               <i className="fa-solid fa-receipt text-brandRed" />
               {t.payments.title}
             </h3>
-            <Link href="/dashboard/billing" className="text-[10px] font-bold text-brandRed hover:underline shrink-0">
+            <Link href="/dashboard/billing" className="inline-block py-2 px-2 -my-2 text-[11px] font-bold text-brandRed hover:underline shrink-0">
               {language === 'bn' ? 'সব দেখুন' : 'View all'}
             </Link>
           </div>

@@ -207,8 +207,8 @@ export default function DuesPage() {
             {t.nav.dues}
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            {data?.total ?? 0} invoices · Page {page} of {totalPages || 1} ·{' '}
-            <span className="font-black text-red-600">{formatCurrency(totalDue, language)}</span> on page
+            {language === 'bn' ? `${data?.total ?? 0}টি বিল · পাতা ${page}/${totalPages || 1}` : `${data?.total ?? 0} invoices · Page ${page} of ${totalPages || 1}`} ·{' '}
+            <span className="font-black text-red-600">{formatCurrency(totalDue, language)}</span> {language === 'bn' ? 'এই পাতায়' : 'on page'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -399,7 +399,7 @@ export default function DuesPage() {
         </div>
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 dark:border-gray-700">
-            <span className="text-xs text-gray-500">Page {page} of {totalPages} · {data?.total ?? 0} total</span>
+            <span className="text-xs text-gray-500">{language === 'bn' ? `পাতা ${page}/${totalPages} · মোট ${data?.total ?? 0}` : `Page ${page} of ${totalPages} · ${data?.total ?? 0} total`}</span>
             <div className="flex items-center gap-1">
               <button onClick={() => setPage(1)} disabled={page === 1} className="px-2 py-1 rounded text-xs font-semibold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40">«</button>
               <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="px-2 py-1 rounded text-xs font-semibold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40">‹</button>

@@ -94,7 +94,7 @@ export default function PermissionsPage() {
                     <td className="px-4 py-2">
                       <span className="font-semibold text-gray-700 dark:text-gray-300">{role.display_name}</span>
                       {role.is_system && (
-                        <span className="ml-1 px-1 py-0.5 rounded bg-brandRed/10 text-brandRed text-[9px] font-black uppercase">sys</span>
+                        <span className="ml-1 px-1 py-0.5 rounded bg-brandRed/10 text-brandRed text-[10px] font-black uppercase">sys</span>
                       )}
                     </td>
                     {ACTIONS.map((action) => {

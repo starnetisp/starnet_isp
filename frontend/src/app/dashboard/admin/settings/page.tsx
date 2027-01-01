@@ -353,7 +353,7 @@ export default function SettingsPage() {
                 ) : (
                   <div className="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 flex flex-col items-center justify-center text-gray-400 shrink-0">
                     <i className="fa-solid fa-image text-2xl mb-1" />
-                    <span className="text-[9px]">No logo</span>
+                    <span className="text-[10px]">No logo</span>
                   </div>
                 )}
                 <div className="flex-1">
@@ -363,7 +363,7 @@ export default function SettingsPage() {
                     accept="image/jpeg,image/png,image/svg+xml,image/webp"
                     onChange={handleLogoChange}
                     aria-label="Upload company logo"
-                    className="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brandRed file:text-white hover:file:bg-red-700 cursor-pointer"
+                    className="block w-full py-1 text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brandRed file:text-white hover:file:bg-red-700 cursor-pointer"
                   />
                   <p className="text-[10px] text-gray-400 mt-1.5">JPG, PNG, SVG or WebP · Max 2 MB</p>
                   {logoError && (

@@ -1,5 +1,8 @@
 /** Fixed screen wording that pages write in English. Applied by useBanglaText; customer data is never listed here. */
 export const BN_TEXT: Record<string, string> = {
+  "Assign to Collector": "আদায়কারীকে দায়িত্ব দিন",
+  "Select Collector *": "আদায়কারী বাছুন *",
+  "Choose collector...": "আদায়কারী বেছে নিন...",
   "Action": "কাজ",
   "Actions": "কাজ",
   "Active": "চালু",

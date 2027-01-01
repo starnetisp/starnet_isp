@@ -23,7 +23,7 @@ const en = {
     iamSettings: 'ISP Settings',
     dues: 'Dues',
     finance: 'Finance',
-    operations: 'Collections',
+    operations: 'Operations',
     collections: 'Collections',
     smsLogs: 'SMS Logs',
     dailyAccounts: 'Daily Accounts',

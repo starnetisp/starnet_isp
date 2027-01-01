@@ -462,6 +462,11 @@ html.large-text { font-size: 18px; }
   tr { page-break-inside: avoid; }
 }
 
+/* light theme: the palest grey text is too faint on cream */
+@media screen {
+  html:not(.dark) :is(.text-gray-400, .empty-text, .kpi-group-label, .finance-strip-label) { color: #667085; }
+}
+
 /* paper-only blocks (report letterhead) */
 .pdf-only { display: none; }
 .exporting-pdf .pdf-only { display: block; }

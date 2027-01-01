@@ -52,12 +52,14 @@ export default function Header() {
       : (t.nav as Record<string, string>)[titleKey] ?? t.nav.dashboard;
 
   return (
-    <header className="sticky top-0 z-30 px-3 md:px-6 py-3 flex items-center gap-2 sm:gap-3 no-print bg-white/75 dark:bg-brandNavy/75 backdrop-blur-xl border-b border-gray-200/70 dark:border-white/[0.07]">
+    <header className="sticky top-0 z-30 px-3 md:px-6 py-3 flex items-center gap-2 sm:gap-3 no-print border-b border-gray-200/70 dark:border-white/[0.07]">
+      {/* the blur sits behind, not on the header: a blurred parent traps menus and dialogs inside it */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-white/75 dark:bg-brandNavy/75 backdrop-blur-xl" />
       <div className="flex-1 min-w-0">
-        <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight leading-tight">
+        <h2 className="text-sm sm:text-lg font-black text-gray-900 dark:text-white line-clamp-2 sm:line-clamp-1 tracking-tight leading-tight">
           {getTitle()}
         </h2>
-        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+        <p className="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 truncate">
           {pageHint(pathname, language)}
         </p>
       </div>

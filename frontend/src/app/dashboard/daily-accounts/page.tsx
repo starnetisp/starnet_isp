@@ -98,7 +98,7 @@ export default function DailyAccountsPage() {
                 <div className="p-5 space-y-3">
                   {Object.entries(dailyData.collections_by_method ?? {}).map(([method, total]: any) => (
                     <div key={method} className="flex justify-between items-center py-1 border-b border-gray-50 dark:border-gray-700/50">
-                      <span className="capitalize font-bold text-gray-600 dark:text-gray-300 text-sm">{method}</span>
+                      <span className={`${method === 'bkash' ? '' : 'capitalize '}font-bold text-gray-600 dark:text-gray-300 text-sm`}>{method === 'bkash' ? 'bKash' : method}</span>
                       <span className="font-black text-emerald-600">{fmt(total)}</span>
                     </div>
                   ))}
@@ -128,7 +128,7 @@ export default function DailyAccountsPage() {
                           <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
                             <td className="px-4 py-2 text-xs font-mono text-gray-500">#{p.invoice_id}</td>
                             <td className="px-4 py-2 text-right font-black text-emerald-600">{fmt(p.amount)}</td>
-                            <td className="px-4 py-2 text-center capitalize text-xs font-semibold text-gray-600 dark:text-gray-300">{p.payment_method}</td>
+                            <td className="px-4 py-2 text-center text-xs font-semibold text-gray-600 dark:text-gray-300">{p.payment_method === 'bkash' ? 'bKash' : p.payment_method.charAt(0).toUpperCase() + p.payment_method.slice(1)}</td>
                             <td className="px-4 py-2 text-xs text-gray-500">{p.received_by ?? '—'}</td>
                           </tr>
                         ))}

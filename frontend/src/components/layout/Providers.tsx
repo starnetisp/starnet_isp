@@ -44,8 +44,9 @@ function ThemeApplier() {
   useEffect(() => {
     const root = document.documentElement;
     const applyTheme = (isDark: boolean) => {
-      if (isDark) root.classList.add('dark');
-      else root.classList.remove('dark');
+      root.classList.toggle('dark', isDark);
+      root.style.colorScheme = isDark ? 'dark' : 'light';
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', isDark ? '#0B1220' : '#FFFCF5'));
     };
 
     if (theme === 'dark') {

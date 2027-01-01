@@ -24,12 +24,6 @@ export default function DisplayMenu() {
     document.documentElement.classList.toggle('large-text', value);
   };
 
-  const themes = [
-    { id: 'light', icon: 'fa-sun', label: bnLang ? 'আলো' : 'Light' },
-    { id: 'dark', icon: 'fa-moon', label: bnLang ? 'অন্ধকার' : 'Dark' },
-    { id: 'system', icon: 'fa-circle-half-stroke', label: bnLang ? 'অটো' : 'Auto' },
-  ] as const;
-
   const option = (active: boolean) =>
     `flex-1 flex flex-col items-center gap-1 py-2.5 rounded-xl text-xs font-bold ${
       active ? 'bg-brandRed text-white shadow-brand' : 'bg-gray-100 dark:bg-white/[0.07] text-gray-700 dark:text-gray-200'
@@ -51,17 +45,15 @@ export default function DisplayMenu() {
         <>
           <div aria-hidden="true" className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-12 w-64 z-50 glass-card !shadow-xl p-3 space-y-3 fade-in">
-            <div>
-              <p className="form-label">{bnLang ? 'রং' : 'Theme'}</p>
-              <div className="flex gap-1.5">
-                {themes.map((th) => (
-                  <button key={th.id} type="button" aria-pressed={theme === th.id} className={option(theme === th.id)} onClick={() => setTheme(th.id)}>
-                    <i className={`fa-solid ${th.icon}`} />
-                    {th.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <label className="flex items-center gap-3 min-h-[2.75rem] text-xs font-bold text-gray-700 dark:text-gray-200 cursor-pointer">
+              <input
+                type="checkbox"
+                className="w-5 h-5 shrink-0 accent-brandRed"
+                checked={theme === 'system'}
+                onChange={(e) => setTheme(e.target.checked ? 'system' : document.documentElement.classList.contains('dark') ? 'dark' : 'light')}
+              />
+              {bnLang ? 'দিন/রাত রং ফোনের সেটিং অনুযায়ী' : 'Day/night follows the phone setting'}
+            </label>
             <div>
               <p className="form-label">{bnLang ? 'লেখার আকার' : 'Text size'}</p>
               <div className="flex gap-1.5">

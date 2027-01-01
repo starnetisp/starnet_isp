@@ -5,7 +5,7 @@ import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { APP_VERSION, COMPANY_URL, DEVELOPER_URL } from '@/lib/brand';
 
-const LINK = 'font-bold text-brandRed hover:underline underline-offset-2 rounded';
+const LINK = 'inline-block py-2 px-2 font-bold text-brandRed hover:underline underline-offset-2 rounded';
 
 /** Developer and company credits, each with its own link. */
 export default function Credits({ className = '' }: { className?: string }) {

@@ -195,12 +195,11 @@ export default function RolesPage() {
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-gray-900 dark:text-white">{role.display_name}</h3>
                   {role.is_system && (
-                    <span className="px-1.5 py-0.5 rounded bg-brandRed/10 text-brandRed text-[9px] font-black uppercase">
+                    <span className="px-1.5 py-0.5 rounded bg-brandRed/10 text-brandRed text-[10px] font-black uppercase">
                       System
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] font-mono text-gray-400 mt-0.5">{role.name}</p>
                 {role.description && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{role.description}</p>
                 )}
@@ -212,16 +211,16 @@ export default function RolesPage() {
             </div>
             <div className="flex gap-2">
               <button onClick={() => openEdit(role)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-brandRed hover:text-white transition-all">
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-brandRed hover:text-white transition-all">
                 <i className="fa-solid fa-pen-to-square" /> Edit
               </button>
-              <button onClick={() => handleClone(role)}
-                className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-blue-500 hover:text-white transition-all">
+              <button onClick={() => handleClone(role)} title="Copy role" aria-label="Copy role"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-blue-500 hover:text-white transition-all">
                 <i className="fa-solid fa-copy" />
               </button>
               {!role.is_system && (
                 <button onClick={() => handleDelete(role)}
-                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-red-500 hover:text-white transition-all">
+                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-red-500 hover:text-white transition-all">
                   <i className="fa-solid fa-trash" />
                 </button>
               )}

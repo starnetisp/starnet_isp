@@ -149,7 +149,7 @@ export default function PackagesPage() {
               <h3 className="font-black text-gray-800 dark:text-white">{pkg.name}</h3>
               <p className="text-2xl font-black text-brandRed mt-1">{pkg.speed}</p>
               <p className="text-lg font-black text-emerald-600 mt-1">
-                {formatCurrency(pkg.monthly_fee, language)}<span className="text-xs font-normal text-gray-400">/mo</span>
+                {formatCurrency(pkg.monthly_fee, language)}<span className="text-xs font-normal text-gray-400">{language === 'bn' ? '/মাস' : '/mo'}</span>
               </p>
               {pkg.description && <p className="text-xs text-gray-500 mt-2">{pkg.description}</p>}
             </div>

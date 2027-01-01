@@ -10,7 +10,9 @@ const IN_ROWS = /^(paid|unpaid|partial|overdue|cancelled|active|inactive|suspend
 const AGO: Record<string, string> = { m: 'মিনিট', h: 'ঘণ্টা', d: 'দিন' };
 
 const lookup = (text: string): string | undefined => {
-  const key = text.replace(/\s+/g, ' ').trim();
+  let key = text.replace(/\s+/g, ' ').trim();
+  // status words arrive in lower case and are capitalised only by CSS
+  if (/^(paid|unpaid|overdue|partial|cancelled)$/.test(key)) key = key[0].toUpperCase() + key.slice(1);
   const ago = /^(\d+)([mhd]) ago$/.exec(key);
   if (ago) return text.replace(key, `${Number(ago[1]).toLocaleString('bn-BD')} ${AGO[ago[2]]} আগে`);
   return Object.prototype.hasOwnProperty.call(BN_TEXT, key) ? text.replace(text.trim(), BN_TEXT[key]) : undefined;

@@ -23,7 +23,7 @@ const bn = {
     iamSettings: 'আইএসপি সেটিংস',
     dues: 'বকেয়া',
     finance: 'আর্থিক',
-    operations: 'কালেকশন',
+    operations: 'দৈনন্দিন কাজ',
     collections: 'কালেকশন',
     smsLogs: 'এসএমএস লগ',
     dailyAccounts: 'দৈনিক হিসাব',
