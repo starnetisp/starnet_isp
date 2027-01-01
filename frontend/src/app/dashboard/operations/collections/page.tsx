@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalSuccess, swalError } from '@/lib/swal';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import type { CollectionAssignment } from '@/types';
 
@@ -152,7 +152,7 @@ export default function CollectionsPage() {
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Bill collection task management</p>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="tab-bar flex-1">
           {(['assignments', 'summary'] as Tab[]).map((t) => (
             <button key={t} onClick={() => setTab(t)}
@@ -163,7 +163,7 @@ export default function CollectionsPage() {
           ))}
         </div>
         {tab === 'assignments' && (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => {
               const headers = ['Invoice', 'Customer', 'Phone', 'Area', 'Amount', 'Collector', 'Status', 'Collected Amount', 'Assigned Date'];
               const rows = (data?.items ?? []).map(a => [a.invoice_number ?? '', a.customer_name ?? '', a.customer_phone ?? '', a.customer_area ?? '', String(a.invoice_amount ?? 0), a.collector_name ?? '', a.status, String(a.collected_amount ?? ''), a.assigned_date ?? '']);
@@ -177,6 +177,13 @@ export default function CollectionsPage() {
               downloadXLSX(`collections-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Collections');
             }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
               <i className="fa-solid fa-file-excel" /> Excel
+            </button>
+            <button onClick={() => {
+              const headers = ['Invoice', 'Customer', 'Phone', 'Area', 'Amount', 'Collector', 'Status', 'Collected Amount', 'Assigned Date'];
+              const rows = (data?.items ?? []).map(a => [a.invoice_number, a.customer_name, a.customer_phone ?? '', a.customer_area ?? '', a.invoice_amount ?? 0, a.collector_name ?? '', a.status, a.collected_amount ?? '', a.assigned_date ?? '']);
+              downloadPDF(`collections-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Collections');
+            }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+              <i className="fa-solid fa-file-pdf" /> PDF
             </button>
           </div>
         )}

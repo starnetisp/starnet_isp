@@ -241,7 +241,7 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold text-gray-800 dark:text-gray-200 truncate">{user.name}</p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize">{user.role}</p>
+              <p className="text-[10px] text-gray-500 dark:text-gray-400 capitalize">{user.role.replace(/_/g, ' ')}</p>
             </div>
           </div>
         )}

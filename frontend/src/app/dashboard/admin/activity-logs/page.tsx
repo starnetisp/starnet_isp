@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { swalError } from '@/lib/swal';
 import api from '@/lib/api';
-import { downloadCSV, downloadXLSX } from '@/lib/utils';
+import { downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
 interface ActivityLog {
@@ -74,7 +74,7 @@ export default function ActivityLogsPage() {
             {total} total entries
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => {
             const headers = ['Time', 'User', 'Action', 'Entity', 'Entity ID', 'Description', 'IP'];
             const rows = logs.map(l => [new Date(l.created_at).toLocaleString(), l.user_name ?? 'System', l.action, l.entity ?? '', String(l.entity_id ?? ''), l.description ?? '', l.ip_address ?? '']);
@@ -88,6 +88,13 @@ export default function ActivityLogsPage() {
             downloadXLSX(`activity-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Activity Logs');
           }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <i className="fa-solid fa-file-excel" /> Excel
+          </button>
+          <button onClick={() => {
+            const headers = ['Time', 'User', 'Action', 'Entity', 'Entity ID', 'Description', 'IP'];
+            const rows = logs.map(l => [new Date(l.created_at).toLocaleString(), l.user_name ?? 'System', l.action, l.entity ?? '', l.entity_id ?? '', l.description ?? '', l.ip_address ?? '']);
+            downloadPDF(`activity-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Activity Logs');
+          }} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+            <i className="fa-solid fa-file-pdf" /> PDF
           </button>
           <button
             onClick={fetchLogs}

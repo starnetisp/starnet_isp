@@ -7,7 +7,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { PaymentMethodBadge } from '@/components/ui/Badge';
 import type { Payment, ApiListResponse } from '@/types';
@@ -95,6 +95,10 @@ export default function PaymentsPage() {
     downloadXLSX(`payments-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Payments');
   };
 
+  const handleExportPDF = () => {
+    downloadPDF(`payments-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Payments');
+  };
+
   return (
     <div className="space-y-5 fade-in">
       <Breadcrumb items={[{ label: 'Dashboard', href: '/dashboard' }, { label: t.payments.title }]} />
@@ -108,7 +112,7 @@ export default function PaymentsPage() {
             <span className="font-bold text-emerald-600">{formatCurrency(total, language)}</span> on page
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={handleExportCSV}
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors whitespace-nowrap"
             title="Export CSV">
@@ -118,6 +122,11 @@ export default function PaymentsPage() {
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap"
             title="Export Excel">
             <i className="fa-solid fa-file-excel" /> Excel
+          </button>
+          <button onClick={handleExportPDF}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors whitespace-nowrap"
+            title="Export Excel">
+            <i className="fa-solid fa-file-pdf" /> PDF
           </button>
         </div>
       </div>

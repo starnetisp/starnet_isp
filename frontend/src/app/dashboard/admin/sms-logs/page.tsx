@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
-import { formatDate, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import { swalSuccess, swalError } from '@/lib/swal';
 import type { SMSLog, SMSTemplate, Customer } from '@/types';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -300,6 +300,13 @@ export default function SMSLogsPage() {
             downloadXLSX(`sms-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'SMS Logs');
           }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
             <i className="fa-solid fa-file-excel" /> Excel
+          </button>
+          <button onClick={() => {
+            const headers = ['Recipient', 'Type', 'Message', 'Status', 'Sent By', 'Date'];
+            const rows = (data?.items ?? []).map(l => [l.recipient, TYPE_LABELS[l.sms_type] ?? l.sms_type, l.message, l.status, l.sent_by_name ?? '', l.created_at ? new Date(l.created_at).toLocaleString() : '']);
+            downloadPDF(`sms-logs-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'SMS Logs');
+          }} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+            <i className="fa-solid fa-file-pdf" /> PDF
           </button>
         </div>
       </div>

@@ -8,7 +8,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import { sendSMSForInvoice } from '@/lib/sms';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -112,6 +112,10 @@ export default function BillingPage() {
     downloadXLSX(`invoices-${monthFilter || new Date().toISOString().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
   };
 
+  const handleExportPDF = () => {
+    downloadPDF(`invoices-${monthFilter || new Date().toISOString().slice(0, 7)}`, exportHeaders, getExportRows(), 'Invoices');
+  };
+
   const handleBulkGenerate = async () => {
     setBulkLoading(true);
     try {
@@ -144,7 +148,7 @@ export default function BillingPage() {
             {data?.total ?? 0} invoices
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={handleExportCSV}
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors whitespace-nowrap"
             title="Export current view as CSV"
@@ -156,6 +160,12 @@ export default function BillingPage() {
             title="Export current view as Excel spreadsheet"
             aria-label="Export invoices as Excel">
             <i className="fa-solid fa-file-excel" /> Excel
+          </button>
+          <button onClick={handleExportPDF}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors whitespace-nowrap"
+            title="Export current view as PDF"
+            aria-label="Export invoices as PDF">
+            <i className="fa-solid fa-file-pdf" /> PDF
           </button>
           <button onClick={() => setBulkModalOpen(true)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-md transition-all active:scale-95 whitespace-nowrap shrink-0">
             <i className="fa-solid fa-layer-group" />{t.billing.bulkGenerate}

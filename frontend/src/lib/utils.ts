@@ -106,3 +106,60 @@ export function downloadCSV(filename: string, rows: string[][]): void {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// Rows are drawn by the browser and placed as images so Bangla text and the taka sign render correctly.
+// One canvas per page keeps long lists within the browser's canvas size limit.
+export async function downloadPDF(
+  filename: string,
+  headers: string[],
+  rows: (string | number | null | undefined)[][],
+  title = 'Report'
+): Promise<void> {
+  const html2canvas = (await import('html2canvas')).default;
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const margin = 8;
+  const maxW = pdf.internal.pageSize.getWidth() - margin * 2;
+  const maxH = pdf.internal.pageSize.getHeight() - margin * 2;
+  const perPage = 22;
+  const pages = Math.max(1, Math.ceil(rows.length / perPage));
+
+  // Tailwind's `img { display: block }` shifts html2canvas text baselines downwards.
+  const fix = document.createElement('style');
+  fix.textContent = 'img { display: inline-block !important; }';
+  document.head.appendChild(fix);
+  try {
+    for (let page = 0; page < pages; page++) {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:-10000px;top:0;width:1120px;padding:8px;background:#fff;color:#111;font:12px sans-serif';
+      const add = (parent: HTMLElement, tag: string, text: string, css: string) => {
+        const el = document.createElement(tag);
+        el.textContent = text; // textContent: customer data is never parsed as HTML
+        el.style.cssText = css;
+        parent.appendChild(el);
+        return el;
+      };
+      add(box, 'div', `StarNet — ${title}`, 'font-size:18px;font-weight:700;color:#E31837');
+      add(box, 'div', `${new Date().toLocaleDateString('en-GB')} · ${rows.length} records · page ${page + 1}/${pages}`, 'margin:2px 0 8px;color:#555');
+      const table = add(box, 'table', '', 'width:100%;border-collapse:collapse');
+      const head = add(table, 'tr', '', '');
+      headers.forEach((h) => add(head, 'th', h, 'border:1px solid #bbb;padding:5px;text-align:left;background:#f1f5f9'));
+      rows.slice(page * perPage, (page + 1) * perPage).forEach((row) => {
+        const tr = add(table, 'tr', '', '');
+        row.forEach((cell) => add(tr, 'td', String(cell ?? ''), 'border:1px solid #ddd;padding:5px;vertical-align:top'));
+      });
+      document.body.appendChild(box);
+      try {
+        const canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff' });
+        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        if (page > 0) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, canvas.width * ratio, canvas.height * ratio);
+      } finally {
+        box.remove();
+      }
+    }
+  } finally {
+    fix.remove();
+  }
+  pdf.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
+}

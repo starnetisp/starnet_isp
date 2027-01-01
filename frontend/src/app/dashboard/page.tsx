@@ -117,7 +117,9 @@ export default function DashboardPage() {
           {(['today', 'week', 'month', 'lastMonth', 'custom'] as DateRange[]).map((r) => (
             <button key={r} onClick={() => setDateRange(r)}
               className={`tab-btn ${dateRange === r ? 'tab-btn-active' : 'tab-btn-inactive'}`}>
-              {r === 'today' ? 'Today' : r === 'week' ? 'This Week' : r === 'month' ? 'This Month' : r === 'lastMonth' ? 'Last Month' : 'Custom'}
+              {(language === 'bn'
+                ? { today: 'আজ', week: 'এই সপ্তাহ', month: 'এই মাস', lastMonth: 'গত মাস', custom: 'তারিখ বাছুন' }
+                : { today: 'Today', week: 'This Week', month: 'This Month', lastMonth: 'Last Month', custom: 'Custom' })[r]}
             </button>
           ))}
           {dateRange === 'custom' && (
@@ -127,6 +129,28 @@ export default function DashboardPage() {
               <input type="date" className="form-input py-1 text-xs w-36" value={customTo} onChange={e => setCustomTo(e.target.value)} />
             </>
           )}
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="glass-card p-4">
+        <h3 className="card-title mb-3">
+          <i className="fa-solid fa-bolt text-brandRed" />
+          {language === 'bn' ? 'দ্রুত অ্যাকশন' : 'Quick Actions'}
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: language === 'bn' ? 'গ্রাহক যোগ করুন' : 'Add Customer', icon: 'fa-user-plus', href: '/dashboard/customers', color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40' },
+            { label: language === 'bn' ? 'ইনভয়েস তৈরি' : 'Generate Invoice', icon: 'fa-file-invoice', href: '/dashboard/billing', color: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40' },
+            { label: language === 'bn' ? 'পেমেন্ট নিন' : 'Take Payment', icon: 'fa-money-bill-wave', href: '/dashboard/dues', color: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40' },
+            { label: language === 'bn' ? 'আজকের হিসাব' : "Today's Accounts", icon: 'fa-book', href: '/dashboard/daily-accounts', color: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40' },
+          ].map((action) => (
+            <Link key={action.href} href={action.href}
+              className={`flex flex-col items-center gap-2 p-4 rounded-xl font-semibold text-sm transition-colors ${action.color}`}>
+              <i className={`fa-solid ${action.icon} text-2xl`} />
+              <span className="text-sm text-center leading-tight">{action.label}</span>
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -237,28 +261,6 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-
-      {/* Quick Actions */}
-      <div className="glass-card p-4">
-        <h3 className="card-title mb-3">
-          <i className="fa-solid fa-bolt text-brandRed" />
-          {language === 'bn' ? 'দ্রুত অ্যাকশন' : 'Quick Actions'}
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: language === 'bn' ? 'গ্রাহক যোগ করুন' : 'Add Customer', icon: 'fa-user-plus', href: '/dashboard/customers', color: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40' },
-            { label: language === 'bn' ? 'ইনভয়েস তৈরি' : 'Generate Invoice', icon: 'fa-file-invoice', href: '/dashboard/billing', color: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40' },
-            { label: language === 'bn' ? 'পেমেন্ট রেকর্ড' : 'Record Payment', icon: 'fa-money-bill-wave', href: '/dashboard/payments', color: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40' },
-            { label: language === 'bn' ? 'বকেয়া দেখুন' : 'View Dues', icon: 'fa-triangle-exclamation', href: '/dashboard/dues', color: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40' },
-          ].map((action) => (
-            <Link key={action.href} href={action.href}
-              className={`flex flex-col items-center gap-2 p-4 rounded-xl font-semibold text-sm transition-colors ${action.color}`}>
-              <i className={`fa-solid ${action.icon} text-xl`} />
-              <span className="text-xs text-center leading-tight">{action.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
 
       {/* Chart + Collector Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

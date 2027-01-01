@@ -29,7 +29,7 @@ export default function StatCard({ title, value, icon, color = 'red', subtitle, 
         <i className={`fa-solid ${icon} text-base sm:text-lg`} />
       </div>
       <div className="flex-1 min-w-0 overflow-hidden">
-        <p className="text-[10px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider truncate">{title}</p>
+        <p className="text-[10px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider leading-tight line-clamp-2">{title}</p>
         <p title={String(value)} className={`text-lg sm:text-xl font-black mt-0.5 truncate tabular-nums ${c.text}`}>{value}</p>
         {subtitle && <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{subtitle}</p>}
         {trend && (

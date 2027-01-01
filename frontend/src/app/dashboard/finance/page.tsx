@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { swalConfirm, swalError } from '@/lib/swal';
 import api from '@/lib/api';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import { useAppStore } from '@/store/store';
 
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -214,7 +214,7 @@ export default function FinancePage() {
     <div className="space-y-4 fade-in">
       <Breadcrumb items={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Finance' }]} />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex flex-wrap flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1">
           <h1 className="text-xl font-black text-gray-900 dark:text-white">Financial Management</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Income, expenses, fund accounts & profit tracking</p>
@@ -236,6 +236,13 @@ export default function FinancePage() {
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
               </button>
+              <button onClick={() => {
+                const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Reference'];
+                const rows = (incomeData?.items ?? []).map((i: any) => [i.category, i.description ?? '', i.amount, i.income_date ?? '', i.status ?? '', i.reference ?? '']);
+                downloadPDF(`income-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Income');
+              }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+                <i className="fa-solid fa-file-pdf" /> PDF
+              </button>
               <button onClick={() => setModal('income')} className="btn-primary flex items-center gap-2">
                 <i className="fa-solid fa-plus" /> Add Income
               </button>
@@ -256,6 +263,13 @@ export default function FinancePage() {
                 downloadXLSX(`expenses-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Expenses');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
+              </button>
+              <button onClick={() => {
+                const headers = ['Category', 'Description', 'Amount', 'Date', 'Status', 'Receipt #'];
+                const rows = (expenseData?.items ?? []).map((e: any) => [e.category, e.description ?? '', e.amount, e.expense_date ?? '', e.status ?? '', e.receipt_number ?? '']);
+                downloadPDF(`expenses-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Expenses');
+              }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+                <i className="fa-solid fa-file-pdf" /> PDF
               </button>
               <button onClick={() => setModal('expense')} className="btn-primary flex items-center gap-2">
                 <i className="fa-solid fa-plus" /> Add Expense
@@ -282,6 +296,13 @@ export default function FinancePage() {
                 downloadXLSX(`transactions-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Transactions');
               }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors">
                 <i className="fa-solid fa-file-excel" /> Excel
+              </button>
+              <button onClick={() => {
+                const headers = ['From Account', 'To Account', 'Amount', 'Date', 'Description'];
+                const rows = (txData?.items ?? []).map((t: any) => [t.from_account_name ?? '', t.to_account_name ?? '', t.amount, t.transaction_date ?? '', t.description ?? '']);
+                downloadPDF(`transactions-${new Date().toISOString().slice(0, 10)}`, headers, rows, 'Transactions');
+              }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors">
+                <i className="fa-solid fa-file-pdf" /> PDF
               </button>
               <button onClick={() => setModal('transfer')} className="btn-primary flex items-center gap-2">
                 <i className="fa-solid fa-right-left" /> New Transfer

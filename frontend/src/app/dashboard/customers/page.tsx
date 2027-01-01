@@ -7,7 +7,7 @@ import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
-import { formatCurrency, formatDate, downloadCSV, downloadXLSX } from '@/lib/utils';
+import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
 import CustomerModal from '@/components/customers/CustomerModal';
@@ -120,6 +120,10 @@ export default function CustomersPage() {
     downloadXLSX(`customers-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Customers');
   };
 
+  const handleExportPDF = () => {
+    downloadPDF(`customers-${new Date().toISOString().slice(0, 10)}`, exportHeaders, getExportRows(), 'Customers');
+  };
+
   return (
     <div className="space-y-5 fade-in">
       <Breadcrumb items={[{ label: 'Dashboard', href: '/dashboard' }, { label: t.customers.title }]} />
@@ -132,7 +136,7 @@ export default function CustomersPage() {
             {data?.total ?? 0} customers found
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={handleExportCSV}
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors whitespace-nowrap"
             title="Export CSV">
@@ -142,6 +146,11 @@ export default function CustomersPage() {
             className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors whitespace-nowrap"
             title="Export Excel">
             <i className="fa-solid fa-file-excel" /> Excel
+          </button>
+          <button onClick={handleExportPDF}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors whitespace-nowrap"
+            title="Export Excel">
+            <i className="fa-solid fa-file-pdf" /> PDF
           </button>
           <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-brandRed to-red-700 text-white hover:from-red-700 hover:to-red-800 shadow-md shadow-red-200/40 dark:shadow-red-900/30 transition-all active:scale-95 whitespace-nowrap">
             <i className="fa-solid fa-plus" />{t.customers.add}

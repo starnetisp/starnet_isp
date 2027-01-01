@@ -37,6 +37,10 @@ interface ISPSettings {
   sms_api_url: string;
 }
 
+// API returns null for unset fields; inputs need the defaults instead
+const withoutNulls = (data: object) =>
+  Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null));
+
 const empty = (): ISPSettings => ({
   company_name: 'StarNet',
   company_tagline: 'a higher speed internet',
@@ -274,7 +278,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     api.get('/settings')
-      .then(({ data }) => setForm({ ...empty(), ...data }))
+      .then(({ data }) => setForm({ ...empty(), ...withoutNulls(data) }))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -286,7 +290,7 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       const { data } = await api.put('/settings', form);
-      setForm({ ...empty(), ...data });
+      setForm({ ...empty(), ...withoutNulls(data) });
       swalSuccess(t.settings.saved);
     } catch (err: any) {
       swalError(err.response?.data?.detail || 'Failed to save settings');
