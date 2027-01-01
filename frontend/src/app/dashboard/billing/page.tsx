@@ -183,7 +183,7 @@ export default function BillingPage() {
             value={search} onChange={(e) => handleFilterChange(() => setSearch(e.target.value))}
           />
         </div>
-        <div className="relative sm:w-36">
+        <div className="relative sm:w-48">
           <i className="fa-solid fa-calendar absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
           <input
             className="form-input icon-input"

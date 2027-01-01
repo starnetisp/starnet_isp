@@ -142,7 +142,7 @@ export default function AdvancePaymentsPage() {
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                   placeholder={language === 'bn' ? 'নাম, ফোন বা আইডি দিন...' : 'Name, phone, or customer ID...'}
-                  className="input-field w-full pl-9"
+                  className="form-input icon-input"
                 />
                 <i className="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
                 {searchingCustomers && (
@@ -201,7 +201,7 @@ export default function AdvancePaymentsPage() {
                   required
                   value={form.amount}
                   onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-                  className="input-field w-full"
+                  className="form-input w-full"
                   placeholder="0.00"
                 />
               </div>
@@ -214,7 +214,7 @@ export default function AdvancePaymentsPage() {
                   required
                   value={form.payment_date}
                   onChange={(e) => setForm((f) => ({ ...f, payment_date: e.target.value }))}
-                  className="input-field w-full"
+                  className="form-input w-full"
                 />
               </div>
               <div>
@@ -225,7 +225,7 @@ export default function AdvancePaymentsPage() {
                   type="text"
                   value={form.notes}
                   onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-                  className="input-field w-full"
+                  className="form-input w-full"
                   placeholder={language === 'bn' ? 'অতিরিক্ত তথ্য...' : 'Any additional notes...'}
                 />
               </div>

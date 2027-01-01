@@ -7,8 +7,12 @@ const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label'];
 /** Inside table rows (real data) only these status words are translated. */
 const IN_ROWS = /^(paid|unpaid|partial|overdue|cancelled|active|inactive|suspended|sent|failed|pending|cash|approve|edit|view)$/i;
 
+const AGO: Record<string, string> = { m: 'মিনিট', h: 'ঘণ্টা', d: 'দিন' };
+
 const lookup = (text: string): string | undefined => {
   const key = text.replace(/\s+/g, ' ').trim();
+  const ago = /^(\d+)([mhd]) ago$/.exec(key);
+  if (ago) return text.replace(key, `${Number(ago[1]).toLocaleString('bn-BD')} ${AGO[ago[2]]} আগে`);
   return Object.prototype.hasOwnProperty.call(BN_TEXT, key) ? text.replace(text.trim(), BN_TEXT[key]) : undefined;
 };
 
@@ -22,7 +26,7 @@ export function useBanglaText(enabled: boolean) {
     const text = (node: Text) => {
       const parent = node.parentElement;
       if (!parent || parent.closest('script,style,textarea,.print-only,[data-no-translate]')) return;
-      if (parent.closest('tbody td') && !IN_ROWS.test((node.nodeValue ?? '').trim())) return;
+      if (parent.closest('tbody td:not([colspan])') && !IN_ROWS.test((node.nodeValue ?? '').trim())) return;
       const original = node.nodeValue ?? '';
       const translated = lookup(original);
       if (translated === undefined || translated === original) return;

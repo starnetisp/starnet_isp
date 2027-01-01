@@ -73,6 +73,7 @@ export default function RevenueChart({ title = 'Revenue Overview' }: Props) {
     scales: {
       y: {
         beginAtZero: true,
+        suggestedMax: 1000, // an all-zero month would otherwise show fractions of a taka
         grid: { color: isDark ? CHARTS.gridDark : CHARTS.gridLight },
         ticks: {
           color: isDark ? CHARTS.ticksDark : CHARTS.ticksLight,

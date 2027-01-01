@@ -267,7 +267,7 @@ const en = {
     developer: 'Developer:',
     developerName: 'SUMON',
     poweredBy: 'Powered by ABO Enterprise',
-    copyright: '© 2026 StarNet. All Rights Reserved.',
+    copyright: '© {year} StarNet. All Rights Reserved.',
   },
   receipt: {
     title: 'PAYMENT RECEIPT',

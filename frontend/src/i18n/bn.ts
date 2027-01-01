@@ -267,7 +267,7 @@ const bn = {
     developer: 'ডেভেলপার:',
     developerName: 'সুমন',
     poweredBy: 'পাওয়ার্ড বাই এবিও এন্টারপ্রাইজ',
-    copyright: '© ২০২৬ স্টারনেট। সর্বস্বত্ব সংরক্ষিত।',
+    copyright: '© {year} স্টারনেট। সর্বস্বত্ব সংরক্ষিত।',
   },
   receipt: {
     title: 'পেমেন্ট রসিদ',

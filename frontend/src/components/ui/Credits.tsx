@@ -27,7 +27,7 @@ export default function Credits({ className = '' }: { className?: string }) {
         </a>
       </p>
       <p className="text-[10px] text-gray-400 dark:text-gray-500">
-        {t.brand.copyright} · v{APP_VERSION}
+        {t.brand.copyright.replace('{year}', new Date().toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', { year: 'numeric' }))} · v{APP_VERSION}
       </p>
     </div>
   );

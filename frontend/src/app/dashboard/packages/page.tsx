@@ -120,6 +120,17 @@ export default function PackagesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {packages?.length === 0 && (
+            <div className="glass-card empty-state col-span-full">
+              <i className="fa-solid fa-wifi empty-icon" />
+              <p className="empty-text">
+                {language === 'bn' ? 'এখনো কোনো প্যাকেজ নেই। প্রথমে একটি প্যাকেজ বানান, তারপর গ্রাহক যোগ করুন।' : 'No packages yet. Create a package first, then add customers.'}
+              </p>
+              <button type="button" onClick={openAdd} className="btn-primary mt-2 flex items-center gap-2">
+                <i className="fa-solid fa-plus" />{t.packages.add}
+              </button>
+            </div>
+          )}
           {(packages ?? []).map((pkg) => (
             <div key={pkg.id} className="glass-card p-5 fade-in">
               <div className="flex items-start justify-between mb-3">

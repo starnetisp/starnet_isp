@@ -175,7 +175,7 @@ export default function InvoiceDetailPage() {
                   step="0.01"
                   value={newDiscount}
                   onChange={(e) => setNewDiscount(e.target.value)}
-                  className="input-field w-full"
+                  className="form-input w-full"
                   placeholder="0.00"
                 />
               </div>
@@ -185,7 +185,7 @@ export default function InvoiceDetailPage() {
                   type="text"
                   value={discountReason}
                   onChange={(e) => setDiscountReason(e.target.value)}
-                  className="input-field w-full"
+                  className="form-input w-full"
                   placeholder="e.g. Loyalty discount, special offer..."
                 />
               </div>
