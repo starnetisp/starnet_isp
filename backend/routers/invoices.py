@@ -69,8 +69,10 @@ def _auto_mark_overdue(db: Session) -> None:
     for inv in newly_overdue:
         inv.status = "overdue"
         if late_fee_pct > 0 and (inv.late_fee or 0) == 0:
-            inv.late_fee = round(inv.amount * late_fee_pct / 100, 2)
-            inv.final_amount = round(inv.amount - inv.discount + inv.late_fee, 2)
+            fee = round(inv.amount * late_fee_pct / 100, 2)
+            # add the fee on top of final_amount so applied advance credit is kept
+            inv.late_fee = fee
+            inv.final_amount = round(inv.final_amount + fee, 2)
 
     if newly_overdue:
         db.commit()
@@ -140,8 +142,11 @@ async def create_invoice(
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    credit_used = round(min(float(customer.credit_balance or 0), float(data.amount)), 2)
-    final_amount = round(data.amount - data.discount - credit_used + (data.late_fee or 0), 2)
+    if data.amount < 0 or data.discount < 0 or data.discount > data.amount:
+        raise HTTPException(status_code=400, detail="Invalid amount or discount")
+    payable = round(data.amount - data.discount + (data.late_fee or 0), 2)
+    credit_used = round(min(float(customer.credit_balance or 0), payable), 2)
+    final_amount = round(payable - credit_used, 2)
     if credit_used > 0:
         customer.credit_balance = round(float(customer.credit_balance or 0) - credit_used, 2)
 
@@ -151,6 +156,9 @@ async def create_invoice(
         final_amount=final_amount,
         status="unpaid",
     )
+    if final_amount <= 0:
+        invoice.status = "paid"
+        invoice.paid_date = date.today()
     db.add(invoice)
     db.commit()
     db.refresh(invoice)
@@ -182,6 +190,9 @@ async def bulk_generate_invoices(
         from fastapi import HTTPException
         raise HTTPException(status_code=400, detail="Invalid month_year format. Use YYYY-MM")
 
+    if not 1 <= month <= 12:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Invalid month_year format. Use YYYY-MM")
     issue_date = date(year, month, 1)
     due_date = issue_date + timedelta(days=due_days)
 
@@ -203,8 +214,8 @@ async def bulk_generate_invoices(
             continue
 
         amount = float(customer.monthly_fee or 0)
-        discount = float(getattr(customer, 'default_discount', 0.0) or 0.0)
-        credit_used = round(min(float(customer.credit_balance or 0), amount), 2)
+        discount = min(float(getattr(customer, 'default_discount', 0.0) or 0.0), amount)
+        credit_used = round(min(float(customer.credit_balance or 0), amount - discount), 2)
         final_amount = round(amount - discount - credit_used, 2)
         if credit_used > 0:
             customer.credit_balance = round(float(customer.credit_balance or 0) - credit_used, 2)
@@ -217,7 +228,8 @@ async def bulk_generate_invoices(
             issue_date=issue_date,
             due_date=due_date,
             month_year=data.month_year,
-            status="unpaid",
+            status="paid" if final_amount <= 0 else "unpaid",
+            paid_date=date.today() if final_amount <= 0 else None,
         )
         db.add(invoice)
         db.flush()
@@ -266,7 +278,10 @@ async def update_invoice(
         amount = update_data.get("amount", invoice.amount)
         discount = update_data.get("discount", invoice.discount)
         late_fee = update_data.get("late_fee", invoice.late_fee or 0)
-        update_data["final_amount"] = round(amount - discount + late_fee, 2)
+        if amount < 0 or discount < 0 or discount > amount or late_fee < 0:
+            raise HTTPException(status_code=400, detail="Invalid amount, discount or late fee")
+        credit_used = max(0.0, round(invoice.amount - invoice.discount + (invoice.late_fee or 0) - invoice.final_amount, 2))
+        update_data["final_amount"] = max(0.0, round(amount - discount + late_fee - credit_used, 2))
 
     for key, value in update_data.items():
         setattr(invoice, key, value)

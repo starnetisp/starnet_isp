@@ -32,6 +32,23 @@ ACTIONS = ["view", "create", "update", "delete", "export", "approve"]
 
 # ── Users ─────────────────────────────────────────────────────────────────────
 
+PRIVILEGED_ROLES = ("admin", "super_admin")
+
+
+def _guard_privilege(db: Session, actor: User, target: User = None, new_role: str = None, role_ids=None) -> None:
+    """Only a super admin may grant privileged roles or manage privileged accounts."""
+    if actor.role == "super_admin":
+        return
+    if target is not None and target.id != actor.id and target.role in PRIVILEGED_ROLES:
+        raise HTTPException(403, "Only a super admin can manage this account")
+    if new_role in PRIVILEGED_ROLES and (target is None or new_role != target.role):
+        raise HTTPException(403, "Only a super admin can grant this role")
+    if role_ids:
+        names = [r.name for r in db.query(Role).filter(Role.id.in_(role_ids)).all()]
+        if any(n in PRIVILEGED_ROLES for n in names):
+            raise HTTPException(403, "Only a super admin can grant this role")
+
+
 @router.get("/users", response_model=dict)
 async def list_users(
     search: Optional[str] = Query(None),
@@ -69,6 +86,7 @@ async def create_user(
     current_user: User = Depends(require_permission("users", "create")),
     db: Session = Depends(get_db),
 ):
+    _guard_privilege(db, current_user, new_role=data.role, role_ids=data.role_ids)
     if db.query(User).filter(User.username == data.username).first():
         raise HTTPException(400, "Username already exists")
 
@@ -122,6 +140,7 @@ async def update_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user, new_role=data.role, role_ids=data.role_ids)
 
     if data.name is not None:
         user.name = data.name
@@ -157,6 +176,7 @@ async def delete_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user)
     if user.id == current_user.id:
         raise HTTPException(400, "Cannot delete your own account")
     db.add(ActivityLog(
@@ -180,6 +200,7 @@ async def activate_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user)
     user.is_active = True
     user.is_suspended = False
     user.suspended_at = None
@@ -201,6 +222,7 @@ async def deactivate_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user)
     if user.id == current_user.id:
         raise HTTPException(400, "Cannot deactivate your own account")
     user.is_active = False
@@ -223,6 +245,7 @@ async def suspend_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user)
     if user.id == current_user.id:
         raise HTTPException(400, "Cannot suspend your own account")
     user.is_suspended = True
@@ -247,6 +270,7 @@ async def reset_password(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(404, "User not found")
+    _guard_privilege(db, current_user, user)
     if len(data.new_password) < 6:
         raise HTTPException(400, "Password must be at least 6 characters")
     user.hashed_password = pwd_context.hash(data.new_password)
