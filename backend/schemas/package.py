@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
 
@@ -12,13 +12,13 @@ class PackageBase(BaseModel):
 
 
 class PackageCreate(PackageBase):
-    pass
+    monthly_fee: float = Field(ge=0)
 
 
 class PackageUpdate(BaseModel):
     name: Optional[str] = None
     speed: Optional[str] = None
-    monthly_fee: Optional[float] = None
+    monthly_fee: Optional[float] = Field(None, ge=0)
     description: Optional[str] = None
     is_active: Optional[bool] = None
 

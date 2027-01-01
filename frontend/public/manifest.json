@@ -9,7 +9,7 @@
   "display_override": ["standalone", "minimal-ui", "browser"],
   "theme_color": "#E31837",
   "background_color": "#0F172A",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "prefer_related_applications": false,
   "categories": ["business", "productivity", "utilities"],
   "lang": "en-US",

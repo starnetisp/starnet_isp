@@ -308,7 +308,10 @@ async def record_advance_payment(
         raise HTTPException(status_code=404, detail="Customer not found")
 
     amount = float(data.get("amount", 0))
-    payment_date = data.get("payment_date", date.today())
+    try:
+        payment_date = date.fromisoformat(str(data.get("payment_date") or date.today()))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid payment date")
     notes = data.get("notes")
 
     if amount <= 0:
@@ -341,6 +344,8 @@ async def record_advance_payment(
         db.refresh(customer)
 
         return {"customer_id": customer.id, "credit_balance": customer.credit_balance, "amount": amount}
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))

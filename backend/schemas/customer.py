@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import date, datetime
 
@@ -28,7 +28,8 @@ class CustomerBase(BaseModel):
 
 
 class CustomerCreate(CustomerBase):
-    pass
+    monthly_fee: float = Field(ge=0)
+    default_discount: float = Field(0.0, ge=0)
 
 
 class CustomerUpdate(BaseModel):
@@ -39,8 +40,8 @@ class CustomerUpdate(BaseModel):
     area: Optional[str] = None
     package_id: Optional[int] = None
     connection_type: Optional[str] = None
-    monthly_fee: Optional[float] = None
-    default_discount: Optional[float] = None
+    monthly_fee: Optional[float] = Field(None, ge=0)
+    default_discount: Optional[float] = Field(None, ge=0)
     status: Optional[str] = None
     joined_date: Optional[date] = None
     notes: Optional[str] = None

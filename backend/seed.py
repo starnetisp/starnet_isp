@@ -222,7 +222,7 @@ def seed_iam(db):
             else:
                 existing_role.permissions = [perm_map[k] for k in rd["permissions"] if k in perm_map]
     db.commit()
-    print("✅ IAM permissions and roles seeded")
+    print("IAM permissions and roles seeded")
 
 
 def seed():
@@ -281,18 +281,18 @@ def seed():
         db.commit()
 
         print("\n✅ Production seed completed")
-        print("─" * 40)
+        print("" * 40)
         print("Master Admin Login:")
         print("  Username : admin")
         if os.getenv("ADMIN_PASSWORD"):
             print("  Password : (set via ADMIN_PASSWORD env var)")
         else:
             print("  Password : admin@starnetISP  ⚠️  Change this immediately!")
-        print("─" * 40)
+        print("" * 40)
 
     except Exception as e:
         db.rollback()
-        print(f"❌ Seed failed: {e}")
+        print(f"Seed failed: {e}")
         raise
     finally:
         db.close()
