@@ -1,0 +1,78 @@
+'use client';
+
+import { useEffect } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'react-hot-toast';
+import { useAppStore } from '@/store/store';
+import { BRAND } from '@/lib/design-tokens';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 30_000 },
+  },
+});
+
+function AuthHydrator() {
+  useEffect(() => {
+    useAppStore.getState().hydrateAuth();
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'starnet_token' || e.key === 'starnet_user' || e.key === 'starnet_permissions') {
+        useAppStore.getState().hydrateAuth();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  return null;
+}
+
+function ThemeApplier() {
+  const { theme } = useAppStore();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const applyTheme = (isDark: boolean) => {
+      if (isDark) root.classList.add('dark');
+      else root.classList.remove('dark');
+    };
+
+    if (theme === 'dark') {
+      applyTheme(true);
+    } else if (theme === 'light') {
+      applyTheme(false);
+    } else {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const handler = (e: MediaQueryListEvent) => applyTheme(e.matches);
+      applyTheme(mq.matches);
+      mq.addEventListener('change', handler);
+      return () => mq.removeEventListener('change', handler);
+    }
+  }, [theme]);
+
+  return null;
+}
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthHydrator />
+      <ThemeApplier />
+      {children}
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            borderRadius: '12px',
+            fontWeight: '600',
+            fontSize: '14px',
+          },
+          success: { style: { background: '#059669', color: '#fff' } },
+          error: { style: { background: BRAND.red, color: '#fff' } },
+        }}
+      />
+    </QueryClientProvider>
+  );
+}

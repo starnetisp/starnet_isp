@@ -1,0 +1,50 @@
+# Node/Frontend
+node_modules/
+.next/
+dist/
+build/
+.env.local
+.env.*.local
+npm-debug.log*
+*.tsbuildinfo
+
+# PWA generated files (regenerated on each build)
+frontend/public/sw.js
+frontend/public/workbox-*.js
+
+# Python/Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+
+# SQLite databases (local dev/test only)
+*.db
+*.sqlite
+*.sqlite3

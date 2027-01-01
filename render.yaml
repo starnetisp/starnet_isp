@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: starnet-api
+    runtime: python
+    pythonVersion: 3.11
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        scope: run
+      - key: JWT_SECRET
+        scope: run
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      - key: BACKEND_PORT
+        value: "8000"
+      - key: FRONTEND_URL
+        scope: run
+      - key: SUPABASE_URL
+        scope: run
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        scope: run
+    branch: main
+    autoDeploy: true

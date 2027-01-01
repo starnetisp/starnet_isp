@@ -1,0 +1,366 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  @apply transition-colors duration-200;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Global keyboard focus ring (a11y) ──────────
+   Visible focus indicator for keyboard users on every interactive
+   element. :focus-visible only matches keyboard/programmatic focus,
+   so mouse clicks show no ring — zero change for pointer users.
+   The ring follows each element's own border-radius. */
+@layer base {
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    @apply outline-none ring-2 ring-brandRed ring-offset-1 ring-offset-white dark:ring-offset-slate-900;
+  }
+}
+
+/* ── Glass Card ─────────────────────────────── */
+.glass-card {
+  @apply bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700;
+  backdrop-filter: blur(10px);
+  background-color: rgba(255, 255, 255, 0.95);
+}
+.dark .glass-card {
+  background-color: rgba(30, 41, 59, 0.95);
+}
+
+/* ── Premium Cards ──────────────────────────── */
+.premium-card {
+  @apply bg-white dark:bg-slate-800 rounded-2xl shadow-md shadow-gray-200/30 dark:shadow-black/20 border border-gray-200/50 dark:border-gray-700/50;
+  transition: all 0.3s ease-in-out;
+}
+.premium-card:hover {
+  @apply shadow-lg shadow-gray-300/40 dark:shadow-black/30;
+}
+
+/* ── Form Utilities ─────────────────────────── */
+.form-label {
+  @apply block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1 uppercase tracking-wide;
+}
+
+.form-input {
+  @apply w-full px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200
+    dark:border-gray-700 text-sm text-gray-800 dark:text-gray-100 font-medium
+    focus:outline-none focus:ring-2 focus:ring-brandRed focus:border-transparent
+    placeholder-gray-400 dark:placeholder-gray-500 transition;
+}
+
+.form-input:disabled {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+/* Input with an absolute-positioned left icon.
+   pl-10 (40px) clears any FA icon size and prevents placeholder clipping on mobile. */
+.icon-input {
+  @apply pl-10;
+}
+
+/* ── Buttons ────────────────────────────────── */
+.btn-primary {
+  @apply px-4 py-2.5 rounded-xl bg-gradient-to-r from-brandRed to-red-700 hover:from-red-700 hover:to-red-800 active:from-red-800 active:to-red-900
+    text-white text-sm font-bold transition-all duration-200
+    disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-red-200/50 dark:shadow-red-900/40
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900;
+}
+
+.btn-secondary {
+  @apply px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700
+    dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-bold
+    transition-all duration-200
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900;
+}
+
+.btn-danger {
+  @apply px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-900/20
+    dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 text-sm font-bold
+    transition-all duration-200
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900;
+}
+
+/* ── Icon Buttons (table action cells) ─────── */
+.btn-icon {
+  @apply w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900;
+}
+.btn-icon-blue   { @apply btn-icon bg-blue-50 dark:bg-blue-900/20 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30; }
+.btn-icon-red    { @apply btn-icon bg-red-50 dark:bg-red-900/20 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30; }
+.btn-icon-emerald{ @apply btn-icon bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/30; }
+.btn-icon-gray   { @apply btn-icon bg-gray-50 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700; }
+.btn-icon-amber  { @apply btn-icon bg-amber-50 dark:bg-amber-900/20 text-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/30; }
+.btn-icon-purple { @apply btn-icon bg-purple-50 dark:bg-purple-900/20 text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900/30; }
+
+/* ── Pagination Buttons ─────────────────────── */
+.btn-page {
+  @apply px-4 py-1.5 rounded-xl text-xs font-bold
+    bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300
+    hover:bg-brandRed hover:text-white
+    disabled:opacity-40 disabled:cursor-not-allowed
+    transition-all active:scale-95
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900;
+}
+
+/* ── Status Badges ──────────────────────────── */
+.badge-green {
+  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400;
+}
+.badge-orange {
+  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400;
+}
+.badge-red {
+  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400;
+}
+.badge-gray {
+  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400;
+}
+.badge-blue {
+  @apply px-2 py-0.5 rounded-lg text-xs font-bold bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400;
+}
+
+/* ── Scrollbar ──────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { @apply bg-gray-100 dark:bg-gray-800 rounded-lg; }
+::-webkit-scrollbar-thumb { @apply bg-gray-400 dark:bg-slate-600 rounded-lg hover:bg-gray-500 dark:hover:bg-slate-500; }
+
+/* ── Animations ─────────────────────────────── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+    will-change: opacity, transform;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+    will-change: opacity, transform;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-slide-up { animation: slideUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+    will-change: opacity, transform;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-slide-down { animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+/* ── Table Utilities ────────────────────────── */
+.data-table { @apply w-full text-sm; }
+.data-table thead tr { @apply bg-gray-50 dark:bg-gray-900/50; }
+.data-table th {
+  @apply px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400
+    uppercase tracking-wider border-b border-gray-200 dark:border-gray-700;
+}
+.data-table td {
+  @apply px-4 py-3 text-gray-700 dark:text-gray-200 border-b border-gray-100
+    dark:border-gray-700/50 font-medium;
+}
+.data-table tbody tr {
+  @apply hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors;
+}
+
+/* Responsive table wrapper */
+.table-responsive {
+  @apply overflow-x-auto -mx-1 px-1;
+}
+
+/* ── Print ──────────────────────────────────── */
+
+/* Screen + PDF capture layout (html2pdf reads these outside @media print) */
+.print-invoice {
+  width: 210mm;
+  padding: 15mm 20mm;
+  margin: 0 auto;
+  font-size: 12pt;
+  color: #000;
+  background: white;
+  box-sizing: border-box;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.print-receipt {
+  width: 80mm;
+  padding: 6mm;
+  margin: 0 auto;
+  font-size: 9pt;
+  color: #000;
+  background: white;
+  box-sizing: border-box;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+@media print {
+  @page {
+    margin: 0;
+    size: auto;
+  }
+
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    background: white !important;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body { height: auto !important; overflow: visible !important; }
+
+  .print-invoice {
+    width: 210mm;
+    padding: 15mm 20mm;
+    margin: 0 auto;
+    font-size: 12pt;
+    color: #000 !important;
+    background: white !important;
+  }
+
+  .print-receipt {
+    width: 80mm;
+    padding: 6mm;
+    margin: 0 auto;
+    font-size: 9pt;
+    color: #000 !important;
+    background: white !important;
+  }
+
+  .print-invoice table,
+  .print-receipt table,
+  .print-invoice .print-footer,
+  .print-receipt .print-footer {
+    page-break-inside: avoid;
+  }
+}
+
+/* Hide print-only elements on screen */
+.print-only { display: none; }
+
+/* Show only in print context */
+.print-show { display: none; }
+@media print {
+  .print-show { display: block !important; }
+}
+
+/* ── KPI Group Labels ──────────────────────────────────────────── */
+.kpi-group-label {
+  @apply flex items-center gap-2 text-[10px] font-bold uppercase
+    tracking-[0.15em] text-gray-400 dark:text-gray-500 mb-2;
+}
+.kpi-group-label::after {
+  content: '';
+  @apply flex-1 h-px bg-gray-100 dark:bg-gray-700/50;
+}
+
+/* ── Horizontal Scrollable Tab Bar ─────────────────────────────── */
+.tab-bar {
+  @apply flex overflow-x-auto gap-1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  @apply flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold
+    whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandRed focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900;
+}
+.tab-btn-active {
+  @apply bg-brandRed text-white shadow-md shadow-red-200/50 dark:shadow-red-900/30;
+}
+.tab-btn-inactive {
+  @apply text-gray-600 dark:text-gray-300
+    hover:bg-gray-100 dark:hover:bg-gray-700/60
+    hover:text-brandRed dark:hover:text-brandRed;
+}
+
+/* ── Card Header Row ────────────────────────────────────────────── */
+.card-header {
+  @apply flex items-center justify-between px-5 py-3.5
+    border-b border-gray-100 dark:border-gray-700/70;
+}
+.card-title {
+  @apply text-sm font-black text-gray-700 dark:text-gray-200 flex items-center gap-2;
+}
+
+/* ── Empty State ────────────────────────────────────────────────── */
+.empty-state {
+  @apply flex flex-col items-center justify-center py-10 gap-2 text-center;
+}
+.empty-icon {
+  @apply text-4xl text-gray-200 dark:text-gray-600;
+}
+.empty-text {
+  @apply text-sm text-gray-400 dark:text-gray-500;
+}
+
+/* ── Skeleton ───────────────────────────────────────────────────── */
+.skeleton {
+  @apply animate-pulse rounded-xl bg-gray-200 dark:bg-gray-700/70;
+}
+
+/* ── Progress Bar ───────────────────────────────────────────────── */
+.progress-track {
+  @apply w-full h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden;
+}
+.progress-fill {
+  @apply h-full rounded-full transition-all duration-500;
+}
+
+/* ── Finance / Summary metric row ───────────────────────────────── */
+.metric-row {
+  @apply flex items-center justify-between py-2.5 px-0
+    border-b border-gray-50 dark:border-gray-700/30 last:border-0;
+}
+.metric-label {
+  @apply text-xs text-gray-500 dark:text-gray-400 font-medium;
+}
+.metric-value {
+  @apply text-sm font-black text-gray-800 dark:text-gray-100 tabular-nums;
+}
+
+/* ── Financial Health Strip ─────────────────────────────────────── */
+.finance-strip {
+  @apply grid grid-cols-2 sm:grid-cols-4 gap-3;
+}
+.finance-strip-card {
+  @apply glass-card px-4 py-3;
+}
+.finance-strip-label {
+  @apply text-[10px] font-bold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-0.5;
+}
+.finance-strip-value {
+  @apply text-base font-black tabular-nums;
+}
