@@ -1,6 +1,6 @@
 {
   "name": "starnet-business-os-frontend",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "engines": {
     "node": "24.x"

@@ -431,6 +431,10 @@ html.large-text { font-size: 18px; }
     padding: 0.5rem;
   }
   table[data-cards] tbody tr:has(> td[colspan]) { grid-column: 1 / -1; }
+  /* a second line in a cell (e-mail under a name) gets its own row instead of leaving the card */
+  main table[data-cards] tbody td:not([colspan]) { flex-wrap: wrap; justify-content: flex-end; }
+  main table[data-cards] tbody td:not([colspan])::before { margin-right: auto; }
+  main table[data-cards] tbody td > div + div { width: 100%; }
   table[data-cards] tbody tr {
     @apply block min-w-0 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-3.5 py-1.5;
   }
