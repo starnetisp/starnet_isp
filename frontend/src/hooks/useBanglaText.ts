@@ -5,7 +5,7 @@ import { BN_TEXT } from '@/i18n/bnText';
 
 const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label'];
 /** Inside table rows (real data) only these status words are translated. */
-const IN_ROWS = /^(paid|unpaid|partial|overdue|cancelled|active|inactive|suspended|sent|failed|pending|cash|approve|edit|view)$/i;
+const IN_ROWS = /^(paid|unpaid|partial|overdue|cancelled|active|inactive|suspended|sent|success|failed|pending|cash|approve|edit|view)$/i;
 
 const AGO: Record<string, string> = { m: 'মিনিট', h: 'ঘণ্টা', d: 'দিন' };
 

@@ -91,6 +91,7 @@ export const BN_TEXT: Record<string, string> = {
   "Entity": "বিষয়",
   "Expenses": "খরচ",
   "Failed": "ব্যর্থ",
+  "Success": "সফল",
   "Finance": "আয়-ব্যয়",
   "Financial Management": "আয়-ব্যয় ব্যবস্থাপনা",
   "Financial Overview": "আর্থিক চিত্র",
