@@ -328,11 +328,9 @@ body {
 
 /* ── Horizontal Scrollable Tab Bar ─────────────────────────────── */
 .tab-bar {
-  @apply flex overflow-x-auto gap-1;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  /* wraps onto more lines: a hidden sideways scroll left tabs nobody could find */
+  @apply flex flex-wrap gap-1;
 }
-.tab-bar::-webkit-scrollbar { display: none; }
 
 .tab-btn {
   @apply flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold
@@ -414,13 +412,27 @@ html.large-text { font-size: 18px; }
 .swal-v2.swal2-popup { border-radius: 1.5rem; padding-bottom: 1.5rem; }
 .swal-v2-btn.swal2-styled { border-radius: 0.9rem; padding: 0.75rem 1.5rem; font-weight: 800; min-width: 7.5rem; }
 
-/* ── Phones: one card per table row (see useMobileCardTables) ───── */
-@media screen and (max-width: 640px) {
+/* ── Stat cards: icon above the figure when the card is narrow ──── */
+.stat-box { container-type: inline-size; }
+@container (max-width: 12.5rem) {
+  .stat-body { flex-direction: column; gap: 0.5rem; }
+  .stat-body > div:last-child { width: 100%; }
+}
+
+/* ── Phones & tablets: one card per table row (see useMobileCardTables) ── */
+@media screen and (max-width: 1023px) {
   table[data-cards] { display: block; width: 100%; min-width: 0 !important; }
   table[data-cards] thead { display: none; }
-  table[data-cards] tbody { display: block; padding: 0.5rem; }
+  table[data-cards] tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    align-items: start;
+    gap: 0.625rem;
+    padding: 0.5rem;
+  }
+  table[data-cards] tbody tr:has(> td[colspan]) { grid-column: 1 / -1; }
   table[data-cards] tbody tr {
-    @apply block mb-2.5 last:mb-0 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-3.5 py-1.5;
+    @apply block min-w-0 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.03] px-3.5 py-1.5;
   }
   table[data-cards] tbody td {
     display: flex;
@@ -452,6 +464,13 @@ html.large-text { font-size: 18px; }
   table[data-cards] tbody td:empty { display: none; }
   table[data-cards] tfoot { display: block; padding: 0 0.5rem 0.5rem; }
   table[data-cards] tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; }
+}
+
+/* ── Small laptops: tighter tables so every column fits ─────────── */
+@media screen and (min-width: 1024px) and (max-width: 1439px) {
+  main table[data-cards] :is(th, td) { padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.75rem; }
+  main table[data-cards] th { letter-spacing: 0; }
+  main table[data-cards] td .btn-icon { width: 1.75rem; height: 1.75rem; }
 }
 
 /* ── Printing: let the page flow over as many sheets as needed ──── */
@@ -488,7 +507,7 @@ html.large-text { font-size: 18px; }
   /* long words, ids and e-mail addresses wrap instead of pushing the page */
   main { overflow-wrap: anywhere; }
 }
-@media screen and (max-width: 640px) {
+@media screen and (max-width: 1023px) {
   table[data-cards] tbody td > * { min-width: 0; }
   table[data-cards] tbody td input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
 }

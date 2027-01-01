@@ -59,7 +59,7 @@ export default function MonthlyAccountsPage() {
         <div className="flex items-center justify-center h-32"><i className="fa-solid fa-spinner fa-spin text-brandRed text-2xl" /></div>
       ) : monthlyData ? (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
             <StatCard title="Invoices" value={String(monthlyData.invoices_issued)} icon="fa-file-invoice" color="blue" />
             <StatCard title="Paid" value={String(monthlyData.paid_count)} icon="fa-circle-check" color="emerald" />
             <StatCard title="Partial" value={String(monthlyData.partial_count)} icon="fa-circle-half-stroke" color="amber" />

@@ -835,7 +835,7 @@ export default function ReportsPage() {
                           </td>
                           <td className="px-4 py-2 font-semibold text-gray-700 dark:text-gray-300 text-xs">{log.user_name ?? '—'}</td>
                           <td className="px-4 py-2 text-xs text-gray-500">{log.entity ?? '—'}</td>
-                          <td className="px-4 py-2 text-xs text-gray-600 dark:text-gray-400 max-w-xs truncate">{log.description ?? '—'}</td>
+                          <td className="px-4 py-2 text-xs text-gray-600 dark:text-gray-400 min-w-[12rem] break-words">{log.description ?? '—'}</td>
                           <td className="px-4 py-2 text-center text-xs text-gray-500 whitespace-nowrap">
                             {log.created_at ? formatDate(log.created_at, language) : '—'}
                           </td>

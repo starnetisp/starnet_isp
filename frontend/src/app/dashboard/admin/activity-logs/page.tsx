@@ -106,8 +106,8 @@ export default function ActivityLogsPage() {
         </div>
       </div>
 
-      <div className="glass-card p-4 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 min-w-0">
+      <div className="glass-card p-4 flex flex-col sm:flex-row sm:flex-wrap gap-3">
+        <div className="relative flex-1 min-w-0 sm:min-w-[14rem]">
           <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs pointer-events-none" />
           <input
             className="form-input icon-input"
@@ -170,7 +170,7 @@ export default function ActivityLogsPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 max-w-xs truncate">
+                  <td className="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 min-w-[12rem] break-words">
                     {log.description ?? '—'}
                   </td>
                   <td className="px-4 py-3 text-xs text-gray-400 font-mono">{log.ip_address ?? '—'}</td>

@@ -41,7 +41,7 @@ def export_backup(
     backup = {
         "meta": {
             "app": "StarNet Business OS",
-            "version": "2.0.1",
+            "version": "2.0.2",
             "exported_at": datetime.utcnow().isoformat(),
             "exported_by": current_user.name,
         },

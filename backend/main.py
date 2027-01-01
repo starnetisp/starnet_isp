@@ -180,7 +180,7 @@ _docs_enabled = os.getenv("ENABLE_DOCS") == "true"
 app = FastAPI(
     title="StarNet Business OS API",
     description="ISP Billing & Management System by ABO Enterprise | © 2026 StarNet. All Rights Reserved.",
-    version="2.0.1",
+    version="2.0.2",
     lifespan=lifespan,
     docs_url="/docs" if _docs_enabled else None,
     redoc_url="/redoc" if _docs_enabled else None,
@@ -229,7 +229,7 @@ async def root():
     return {
         "name": "StarNet Business OS API",
         "status": "online",
-        "version": "2.0.1",
+        "version": "2.0.2",
         "health": "/health",
     }
 

@@ -59,7 +59,7 @@ export default function Header() {
         <h2 className="text-sm sm:text-lg font-black text-gray-900 dark:text-white line-clamp-2 sm:line-clamp-1 tracking-tight leading-tight">
           {getTitle()}
         </h2>
-        <p className="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 truncate">
+        <p className="hidden xl:block text-[11px] text-gray-500 dark:text-gray-400 truncate">
           {pageHint(pathname, language)}
         </p>
       </div>
