@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+import jwt
 from passlib.context import CryptContext
 from database import get_db
 from models.user import User
@@ -71,7 +71,7 @@ def get_current_user(token: str, db: Session) -> User:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload["sub"])
         jti = payload.get("jti")
-    except (JWTError, ValueError, KeyError):
+    except (jwt.PyJWTError, ValueError, KeyError):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     if jti and db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
         raise HTTPException(status_code=401, detail="Session has been revoked — please log in again")

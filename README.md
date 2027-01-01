@@ -4,7 +4,7 @@
 
 ![Version](https://img.shields.io/badge/version-2.0.0-blue.svg?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)
-![Python](https://img.shields.io/badge/python-3.11+-3776ab.svg?style=flat-square)
+![Python](https://img.shields.io/badge/python-3.12-3776ab.svg?style=flat-square)
 ![Node.js](https://img.shields.io/badge/node-20.0+-339933.svg?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178c6.svg?style=flat-square)
 ![Status](https://img.shields.io/badge/status-production-success.svg?style=flat-square)
@@ -192,12 +192,12 @@ To set up and run StarNet Business OS locally:
 - **PWA**: next-pwa
 
 ### Backend
-- **Framework**: FastAPI (Python 3.11+)
+- **Framework**: FastAPI (Python 3.12)
 - **Server**: Uvicorn
 - **ORM**: SQLAlchemy 2.0
 - **Validation**: Pydantic
 - **Authentication**: JWT
-- **Security**: bcrypt, python-jose
+- **Security**: bcrypt, PyJWT
 - **Database Migrations**: Alembic
 
 ### Database
