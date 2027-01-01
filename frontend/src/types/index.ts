@@ -104,6 +104,7 @@ export interface CustomerBasic {
   phone: string;
   address: string;
   area?: string;
+  email?: string;
 }
 
 export interface Invoice {

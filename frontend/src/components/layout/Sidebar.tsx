@@ -155,8 +155,8 @@ export default function Sidebar({ mobile, onClose }: SidebarProps) {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="flex items-center gap-2 p-3 border-b border-white/10">
-        <div className="flex-1 min-w-0 flex justify-center rounded-2xl bg-white py-2 shadow-lg">
-          <LogoImage width={124} height={52} priority />
+        <div className="flex-1 min-w-0 flex justify-center py-1">
+          <LogoImage width={150} height={63} priority />
         </div>
         {mobile && (
           <button

@@ -48,7 +48,7 @@ export default function OfflinePage() {
         <div className="flex justify-center mb-7">
           <div className="relative">
             <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-brandRed/10 to-red-200/30 dark:from-brandRed/20 dark:to-red-900/20 flex items-center justify-center ring-1 ring-brandRed/15 dark:ring-brandRed/20">
-              <i className="fa-solid fa-wifi-slash text-4xl text-brandRed" />
+              <i className="fa-solid fa-plug-circle-xmark text-4xl text-brandRed" />
             </div>
             {/* Pulsing ring */}
             <span className="absolute inset-0 rounded-3xl animate-ping opacity-10 bg-brandRed pointer-events-none" />

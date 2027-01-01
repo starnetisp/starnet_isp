@@ -128,7 +128,7 @@ export default function PWAInstallPrompt() {
           <div className="flex gap-1.5 mb-4 flex-wrap">
             {[
               { icon: 'fa-bolt',        label: 'দ্রুত লোড' },
-              { icon: 'fa-wifi-slash',  label: 'অফলাইন' },
+              { icon: 'fa-plug-circle-xmark',  label: 'অফলাইন' },
               { icon: 'fa-expand',      label: 'ফুলস্ক্রিন' },
             ].map(({ icon, label }) => (
               <span

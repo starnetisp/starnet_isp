@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { isOfflineQueued } from '@/lib/api';
 import Modal from '@/components/ui/Modal';
+import { openMessage } from '@/components/messaging/MessageDialog';
 import api from '@/lib/api';
 import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
@@ -72,6 +73,10 @@ export default function PaymentModal({ isOpen, onClose, invoice, onSuccess }: Pr
         notes: form.notes || null,
       });
       toast.success('Payment recorded!');
+      const amount = parseFloat(form.amount);
+      const paidTotal = (invoice.paid_amount ?? 0) + amount;
+      // offer the customer a thank-you message straight away
+      openMessage({ ...invoice, paid_amount: paidTotal, status: paidTotal >= invoice.final_amount - 0.01 ? 'paid' : invoice.status }, 'payment_confirm', amount);
       onSuccess();
       onClose();
     } catch (err: unknown) {

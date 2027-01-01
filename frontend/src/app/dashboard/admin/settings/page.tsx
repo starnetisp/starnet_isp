@@ -10,7 +10,7 @@ import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { formatDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import type { SMSTemplate } from '@/types';
+import TemplateManager from '@/components/messaging/TemplateManager';
 
 interface ISPSettings {
   company_name: string;
@@ -114,56 +114,6 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<Tab>('company');
   const [showSmsKey, setShowSmsKey] = useState(false);
 
-  // SMS Templates state
-  const [templateForm, setTemplateForm] = useState<{ id?: number; name: string; sms_type: string; message_en: string; message_bn: string; is_active: boolean } | null>(null);
-  const [savingTemplate, setSavingTemplate] = useState(false);
-
-  const { data: templates, refetch: refetchTemplates } = useQuery<SMSTemplate[]>({
-    queryKey: ['sms-templates'],
-    queryFn: async () => (await api.get('/notifications/sms/templates')).data,
-    enabled: activeTab === 'notifications',
-  });
-
-  const SMS_TYPE_OPTIONS = [
-    { value: 'bill_notice',     label: 'Bill Notice' },
-    { value: 'due_reminder',    label: 'Due Reminder' },
-    { value: 'payment_confirm', label: 'Payment Confirmation' },
-    { value: 'manual',          label: 'Manual' },
-    { value: 'bulk',            label: 'Bulk' },
-  ];
-
-  const TEMPLATE_VARIABLES = '{name}  {invoice_number}  {amount}  {paid_amount}  {due_date}  {company_name}';
-
-  const handleSaveTemplate = async () => {
-    if (!templateForm || !templateForm.name.trim() || !templateForm.message_en.trim()) return;
-    setSavingTemplate(true);
-    try {
-      if (templateForm.id) {
-        await api.put(`/notifications/sms/templates/${templateForm.id}`, templateForm);
-      } else {
-        await api.post('/notifications/sms/templates', templateForm);
-      }
-      swalSuccess(templateForm.id ? 'Template updated' : 'Template created');
-      setTemplateForm(null);
-      refetchTemplates();
-    } catch (err: any) {
-      swalError(err.response?.data?.detail || 'Failed to save template');
-    } finally {
-      setSavingTemplate(false);
-    }
-  };
-
-  const handleDeleteTemplate = async (id: number) => {
-    const result = await swalConfirm({ title: 'Delete template?', text: 'This cannot be undone.', icon: 'warning' });
-    if (!result.isConfirmed) return;
-    try {
-      await api.delete(`/notifications/sms/templates/${id}`);
-      swalSuccess('Template deleted');
-      refetchTemplates();
-    } catch (err: any) {
-      swalError(err.response?.data?.detail || 'Failed to delete template');
-    }
-  };
 
   // Logo upload state
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -557,139 +507,8 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {/* ── SMS Templates ────────────────────────────────────────── */}
             <div className="mt-6 pt-5 border-t border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                    <i className="fa-solid fa-file-lines text-blue-500 text-xs" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-black text-gray-800 dark:text-gray-200">SMS Templates</h3>
-                    <p className="text-[10px] text-gray-400">Customize messages for each notification type. Use variables: <code className="bg-gray-100 dark:bg-gray-700 px-1 rounded text-[10px]">{TEMPLATE_VARIABLES}</code></p>
-                  </div>
-                </div>
-                {!templateForm && (
-                  <button
-                    onClick={() => setTemplateForm({ name: '', sms_type: 'bill_notice', message_en: '', message_bn: '', is_active: true })}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
-                  >
-                    <i className="fa-solid fa-plus" />
-                    Add Template
-                  </button>
-                )}
-              </div>
-
-              {/* Template editor form */}
-              {templateForm && (
-                <div className="mb-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 space-y-3">
-                  <h4 className="text-xs font-black text-blue-700 dark:text-blue-400">
-                    {templateForm.id ? 'Edit Template' : 'New Template'}
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label className="form-label">Template Name</label>
-                      <input className="form-input" placeholder="e.g. Bill Notice"
-                        value={templateForm.name}
-                        onChange={(e) => setTemplateForm((f) => f ? { ...f, name: e.target.value } : f)} />
-                    </div>
-                    <div>
-                      <label className="form-label">SMS Type</label>
-                      <select className="form-input" value={templateForm.sms_type}
-                        onChange={(e) => setTemplateForm((f) => f ? { ...f, sms_type: e.target.value } : f)}>
-                        {SMS_TYPE_OPTIONS.map((o) => (
-                          <option key={o.value} value={o.value}>{o.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="form-label">English Message <span className="text-red-500">*</span></label>
-                    <textarea className="form-input resize-none text-sm" rows={3}
-                      placeholder="Dear {name}, your invoice {invoice_number}…"
-                      value={templateForm.message_en}
-                      onChange={(e) => setTemplateForm((f) => f ? { ...f, message_en: e.target.value } : f)} />
-                    <p className="text-[10px] text-gray-400 mt-0.5">{templateForm.message_en.length} chars</p>
-                  </div>
-                  <div>
-                    <label className="form-label">বাংলা Message <span className="text-gray-400 font-normal">(optional)</span></label>
-                    <textarea className="form-input resize-none text-sm" rows={3}
-                      placeholder="প্রিয় {name}, আপনার ইনভয়েস {invoice_number}…"
-                      value={templateForm.message_bn}
-                      onChange={(e) => setTemplateForm((f) => f ? { ...f, message_bn: e.target.value } : f)} />
-                    <p className="text-[10px] text-gray-400 mt-0.5">{templateForm.message_bn.length} chars</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <div className="relative">
-                        <input type="checkbox" className="sr-only peer" checked={templateForm.is_active}
-                          onChange={(e) => setTemplateForm((f) => f ? { ...f, is_active: e.target.checked } : f)} />
-                        <div className="w-8 h-5 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:bg-brandRed transition-colors" />
-                        <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-3" />
-                      </div>
-                      <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Active</span>
-                    </label>
-                    <div className="flex gap-2 ml-auto">
-                      <button onClick={() => setTemplateForm(null)} className="btn-secondary text-xs px-3 py-2">Cancel</button>
-                      <button
-                        onClick={handleSaveTemplate}
-                        disabled={savingTemplate || !templateForm.name.trim() || !templateForm.message_en.trim()}
-                        className="btn-primary text-xs px-3 py-2 disabled:opacity-50">
-                        {savingTemplate ? <><i className="fa-solid fa-spinner fa-spin mr-1" />Saving…</> : <><i className="fa-solid fa-floppy-disk mr-1" />Save</>}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Template list */}
-              {(templates ?? []).length === 0 && !templateForm ? (
-                <div className="text-center py-8 text-gray-400 border border-dashed border-gray-200 dark:border-gray-700 rounded-xl">
-                  <i className="fa-solid fa-file-lines text-2xl mb-2 block" />
-                  <p className="text-sm font-semibold">No templates yet</p>
-                  <p className="text-xs mt-1">Default templates are seeded on first server startup</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {(templates ?? []).map((tmpl) => (
-                    <div key={tmpl.id} className="flex items-start gap-3 p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-slate-800/50 hover:border-gray-200 dark:hover:border-gray-600 transition-colors">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{tmpl.name}</span>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
-                            {SMS_TYPE_OPTIONS.find((o) => o.value === tmpl.sms_type)?.label ?? tmpl.sms_type}
-                          </span>
-                          {!tmpl.is_active && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                              Inactive
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{tmpl.message_en}</p>
-                        {tmpl.message_bn && (
-                          <p className="text-xs text-gray-400 dark:text-gray-500 truncate mt-0.5">{tmpl.message_bn}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => setTemplateForm({ id: tmpl.id, name: tmpl.name, sms_type: tmpl.sms_type, message_en: tmpl.message_en, message_bn: tmpl.message_bn ?? '', is_active: tmpl.is_active })}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
-                          aria-label="Edit template"
-                        >
-                          <i className="fa-solid fa-pen text-xs" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteTemplate(tmpl.id)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                          aria-label="Delete template"
-                        >
-                          <i className="fa-solid fa-trash text-xs" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <TemplateManager />
             </div>
           </div>
         </div>

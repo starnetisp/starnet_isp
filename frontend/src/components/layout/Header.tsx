@@ -7,6 +7,7 @@ import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import GlobalSearch from '@/components/layout/GlobalSearch';
 import QuickAdd from '@/components/layout/QuickAdd';
+import ThemeToggle from '@/components/layout/ThemeToggle';
 import DisplayMenu from '@/components/layout/DisplayMenu';
 import { pageHint } from '@/lib/pageHints';
 
@@ -69,7 +70,7 @@ export default function Header() {
         {/* Network + Sync indicator */}
         {!isOnline ? (
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold">
-            <i className="fa-solid fa-wifi-slash text-xs" />
+            <i className="fa-solid fa-plug-circle-xmark text-xs" />
             <span className="hidden sm:inline">Offline</span>
             {pending > 0 && (
               <span className="bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-black">
@@ -109,6 +110,7 @@ export default function Header() {
           {language === 'en' ? 'বাং' : 'EN'}
         </button>
 
+        <ThemeToggle />
         <DisplayMenu />
       </div>
     </header>

@@ -67,7 +67,7 @@ export default function DashboardPage() {
       if (to_date) p.set('to_date', to_date);
       return (await api.get(`/dashboard/stats?${p}`)).data;
     },
-    refetchInterval: 60_000,
+    refetchInterval: 300_000, // only while the page is on screen
   });
 
   const { data: payments } = useQuery<{ total: number; items: Payment[] }>({
@@ -152,7 +152,7 @@ export default function DashboardPage() {
             { label: language === 'bn' ? 'আজকের হিসাব' : "Today's Accounts", icon: 'fa-book', href: '/dashboard/daily-accounts', color: 'from-brandRed to-red-700' },
           ].map((action) => (
             <Link key={action.href} href={action.href}
-              className="premium-card group flex items-center gap-3 p-3 sm:p-4 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
+              className="premium-card group flex flex-col min-[480px]:flex-row items-center text-center min-[480px]:text-left gap-2 min-[480px]:gap-3 p-3 sm:p-4 hover:-translate-y-0.5 active:scale-[0.98] transition-all">
               <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-white bg-gradient-to-br shadow-md ${action.color}`}>
                 <i className={`fa-solid ${action.icon} text-lg`} />
               </span>

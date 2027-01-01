@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '@/types';
+import { clearSession, readSession, writeSession } from '@/lib/session';
 
 interface AppStore {
   // Auth
@@ -10,7 +11,7 @@ interface AppStore {
   token: string | null;
   permissions: string[];
   authReady: boolean;
-  setAuth: (user: User, token: string, permissions?: string[]) => void;
+  setAuth: (user: User, token: string, permissions?: string[], keep?: boolean) => void;
   hydrateAuth: () => boolean;
   logout: () => void;
   hasPermission: (resource: string, action: string) => boolean;
@@ -40,36 +41,28 @@ export const useAppStore = create<AppStore>()(
       token: null,
       permissions: [],
       authReady: false,
-      setAuth: (user, token, permissions = []) => {
+      setAuth: (user, token, permissions = [], keep = false) => {
         if (typeof window !== 'undefined') {
-          sessionStorage.setItem('starnet_token', token);
-          sessionStorage.setItem('starnet_user', JSON.stringify(user));
-          sessionStorage.setItem('starnet_permissions', JSON.stringify(permissions));
-          // Session cookie read by middleware for server-side route protection
-          document.cookie = 'starnet_session=1; path=/; SameSite=Lax';
+          writeSession({ starnet_token: token, starnet_user: JSON.stringify(user), starnet_permissions: JSON.stringify(permissions) }, keep);
         }
         set({ user, token, permissions, authReady: true });
       },
       hydrateAuth: () => {
         if (typeof window === 'undefined') return false;
-        const token = sessionStorage.getItem('starnet_token');
+        const token = readSession('starnet_token');
         if (!token) {
           set({ user: null, token: null, permissions: [], authReady: true });
           return false;
         }
         try {
-          const userStr = sessionStorage.getItem('starnet_user');
-          const permsStr = sessionStorage.getItem('starnet_permissions');
+          const userStr = readSession('starnet_user');
+          const permsStr = readSession('starnet_permissions');
           const user = userStr ? (JSON.parse(userStr) as User) : null;
           const permissions = permsStr ? (JSON.parse(permsStr) as string[]) : [];
           set({ user, token, permissions, authReady: true });
           return true;
         } catch {
-          if (typeof window !== 'undefined') {
-            sessionStorage.removeItem('starnet_token');
-            sessionStorage.removeItem('starnet_user');
-            sessionStorage.removeItem('starnet_permissions');
-          }
+          if (typeof window !== 'undefined') clearSession();
           set({ user: null, token: null, permissions: [], authReady: true });
           return false;
         }
@@ -77,19 +70,16 @@ export const useAppStore = create<AppStore>()(
       logout: () => {
         if (typeof window !== 'undefined') {
           // Fire-and-forget server-side token revocation (H1)
-          const currentToken = sessionStorage.getItem('starnet_token');
+          const currentToken = readSession('starnet_token');
           if (currentToken) {
             fetch('/api/v1/auth/logout', {
               method: 'POST',
               headers: { Authorization: `Bearer ${currentToken}` },
             }).catch(() => {});
           }
-          sessionStorage.removeItem('starnet_token');
-          sessionStorage.removeItem('starnet_user');
-          sessionStorage.removeItem('starnet_permissions');
+          clearSession();
           // customer data cached for offline use must not outlive the session
           if ('caches' in window) caches.delete('starnet-api').catch(() => {});
-          document.cookie = 'starnet_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
         }
         set({ user: null, token: null, permissions: [], authReady: true });
       },

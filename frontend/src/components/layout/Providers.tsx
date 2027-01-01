@@ -5,11 +5,21 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { useAppStore } from '@/store/store';
 import { BRAND } from '@/lib/design-tokens';
+import api from '@/lib/api';
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, staleTime: 30_000 },
+    // Free hosting: do not re-read the database just because a tab was clicked again.
+    // offlineFirst: still ask when offline, so the service worker can answer from its saved copy
+    queries: { retry: 1, staleTime: 120_000, refetchOnWindowFocus: false, networkMode: 'offlineFirst' },
+    mutations: { networkMode: 'always' }, // offline saves go to the queue in lib/api
   },
+});
+
+// Anything saved or deleted makes cached lists stale, so screens never show old figures.
+api.interceptors.response.use((response) => {
+  if (response.config.method !== 'get') queryClient.invalidateQueries({ refetchType: 'none' });
+  return response;
 });
 
 function AuthHydrator() {

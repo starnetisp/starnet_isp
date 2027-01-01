@@ -48,3 +48,6 @@ logs/
 *.db
 *.sqlite
 *.sqlite3
+
+# built by next-pwa
+frontend/public/fallback-*.js

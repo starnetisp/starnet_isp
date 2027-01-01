@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import { LOGO_SRC, contactLine, toCompany } from '@/lib/company';
+import { qrDataUrl } from '@/lib/qr';
 
 /** Company header that appears only on paper (print and PDF). */
 export default function Letterhead({ title }: { title: string }) {
@@ -12,6 +13,8 @@ export default function Letterhead({ title }: { title: string }) {
     staleTime: 300_000,
   });
   const company = toCompany(data);
+  const now = new Date().toLocaleString('en-GB');
+  const qr = typeof document === 'undefined' ? '' : qrDataUrl([company.name, title, `Date: ${now}`, `Phone: ${company.phone}`].join('\n'), 4);
 
   return (
     <div className="pdf-only mb-4">
@@ -23,10 +26,12 @@ export default function Letterhead({ title }: { title: string }) {
           <div>{company.address}</div>
           <div>{contactLine(company)}</div>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {qr && <img src={qr} alt="QR code" style={{ width: 76, height: 76, flex: 'none' }} />}
       </div>
       <div style={{ marginTop: 10, padding: '7px 12px', background: '#0B1220', color: '#fff', borderRadius: 6, fontWeight: 800, display: 'flex', justifyContent: 'space-between' }}>
         <span>{title}</span>
-        <span style={{ fontWeight: 400, fontSize: 11 }}>{new Date().toLocaleString('en-GB')}</span>
+        <span style={{ fontWeight: 400, fontSize: 11 }}>{now}</span>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export default function Home() {
 
   useEffect(() => {
     useAppStore.getState().hydrateAuth();
-    const token = localStorage.getItem('starnet_token');
+    const token = useAppStore.getState().token;
     if (token) {
       router.push('/dashboard');
     } else {
@@ -21,7 +21,7 @@ export default function Home() {
   return (
     <div className="flex items-center justify-center min-h-screen app-canvas">
       <div className="text-center">
-        <div className="mx-auto mb-6 w-fit bg-white rounded-2xl px-5 py-3 shadow-lg">
+        <div className="mx-auto mb-6 w-fit">
           <LogoImage width={200} height={90} priority />
         </div>
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brandRed mx-auto mb-3" />

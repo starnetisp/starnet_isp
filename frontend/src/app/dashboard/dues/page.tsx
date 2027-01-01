@@ -8,7 +8,7 @@ import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { formatCurrency, formatDate, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
-import { sendSMSForInvoice } from '@/lib/sms';
+import { openMessage } from '@/components/messaging/MessageDialog';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
 import PaymentModal from '@/components/payments/PaymentModal';
@@ -153,11 +153,8 @@ export default function DuesPage() {
     }
   };
 
-  const handleSendSMS = async (inv: Invoice) => {
-    const ok = await sendSMSForInvoice(inv, language);
-    if (ok) swalSuccess('SMS queued', `Sent to ${inv.customer?.name ?? 'customer'}`);
-    else swalError('SMS Error', 'Failed to send SMS — check SMS settings');
-  };
+  const handleSendSMS = (inv: Invoice) =>
+    openMessage(inv, inv.status === 'paid' ? 'payment_confirm' : inv.status === 'overdue' ? 'due_reminder' : 'bill_notice');
 
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) => {
@@ -389,7 +386,7 @@ export default function DuesPage() {
                         <button onClick={() => openPay(inv)} className="btn-icon-emerald" title={t.billing.recordPayment}>
                           <i className="fa-solid fa-money-bill text-xs" />
                         </button>
-                        <button onClick={() => handleSendSMS(inv)} className="btn-icon-blue" title="Send SMS reminder">
+                        <button onClick={() => handleSendSMS(inv)} className="btn-icon-blue" title="Send message (WhatsApp, SMS, e-mail)">
                           <i className="fa-solid fa-comment-sms text-xs" />
                         </button>
                       </div>

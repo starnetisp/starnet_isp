@@ -10,6 +10,7 @@ class CustomerBasic(BaseModel):
     phone: str
     address: str
     area: Optional[str] = None
+    email: Optional[str] = None  # used by the "send message" window
 
     model_config = {"from_attributes": True}
 

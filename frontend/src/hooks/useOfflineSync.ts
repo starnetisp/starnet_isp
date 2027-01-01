@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { getQueuedMutations, dequeue, getQueueCount, clearQueue } from '@/lib/offlineQueue';
 import { useNetworkStatus } from './useNetworkStatus';
 import { API_BASE_URL } from '@/lib/api';
+import { readSession } from '@/lib/session';
 
 let globalSyncLock = false;
 
@@ -97,18 +98,23 @@ export function useOfflineSync() {
       let fail = 0;
 
       for (const m of queue) {
+        // the token saved with the change may have expired since: use the one signed in now
+        const token = readSession('starnet_token') || m.token;
         try {
           const res = await fetch(m.url, {
             method: m.method,
             headers: {
               'Content-Type': 'application/json',
-              ...(m.token ? { Authorization: `Bearer ${m.token}` } : {}),
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: m.body != null ? JSON.stringify(m.body) : undefined,
           });
           if (res.ok) {
             await dequeue(m.id);
             ok++;
+          } else if (res.status === 401 || res.status === 403 || res.status === 429) {
+            // signed out or rate limited: never throw away money recorded offline
+            fail++;
           } else if (res.status < 500) {
             // 4xx — bad data, no point retrying, remove from queue
             await dequeue(m.id);

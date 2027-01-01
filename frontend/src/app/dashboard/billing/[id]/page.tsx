@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import InvoicePrint from '@/components/billing/InvoicePrint';
+import { openMessage } from '@/components/messaging/MessageDialog';
 import PaymentModal from '@/components/payments/PaymentModal';
 import { StatusBadge } from '@/components/ui/Badge';
 import { formatDate, formatCurrency, downloadElementPDF } from '@/lib/utils';
@@ -115,6 +116,9 @@ export default function InvoiceDetailPage() {
             </button>
             <button onClick={handleDownloadPdf} className="btn-primary text-sm">
               <i className="fa-solid fa-file-pdf mr-1.5" />{t.billing.downloadPdf}
+            </button>
+            <button onClick={() => openMessage(invoice, invoice.status === 'paid' ? 'payment_confirm' : invoice.status === 'overdue' ? 'due_reminder' : 'bill_notice')} className="btn-secondary text-sm">
+              <i className="fa-solid fa-paper-plane mr-1.5" />{language === 'bn' ? 'মেসেজ পাঠান' : 'Send message'}
             </button>
             {invoice.status !== 'paid' && (
               <button onClick={() => setPayOpen(true)} className="btn-primary text-sm">

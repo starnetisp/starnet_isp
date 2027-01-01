@@ -83,10 +83,10 @@ def restore_backup(
     Restore business data from a JSON backup file.
 
     SAFE RESTORE POLICY (live-system safe):
-    - Restores: packages, customers, partners, fund_accounts, incomes, expenses
+    - Restores: packages, customers, invoices with their payments, partners, fund_accounts, incomes, expenses
     - Skips: users, roles, permissions (auth layer — never overwrite)
-    - Skips: invoices, payments (immutable financial records)
-    - Existing records (matched by primary key) are SKIPPED — no data is overwritten
+    - Invoices are matched by invoice number; an existing invoice and its payments are left untouched
+    - Existing records (matched by name / number) are SKIPPED — no data is overwritten
     - Only super_admin may perform restore
     """
     if current_user.role != "super_admin":
@@ -99,6 +99,8 @@ def restore_backup(
     stats = {
         "packages_restored": 0,
         "customers_restored": 0,
+        "invoices_restored": 0,
+        "payments_restored": 0,
         "partners_restored": 0,
         "fund_accounts_restored": 0,
         "incomes_restored": 0,
@@ -128,23 +130,25 @@ def restore_backup(
         except Exception:
             return None
 
-    # 1. Packages — restore missing ones only
+    # 1. Packages — restore missing ones only (new ids are mapped, so id sequences stay correct)
+    package_ids: Dict[Any, int] = {}
     for row in payload.get("packages", []):
         try:
-            exists = db.query(Package).filter_by(id=row["id"]).first()
-            if exists:
+            pkg = db.query(Package).filter_by(name=row["name"]).first()
+            if pkg:
                 stats["skipped"] += 1
-                continue
-            pkg = Package(
-                id=row["id"],
-                name=row["name"],
-                speed=row.get("speed", ""),
-                monthly_fee=float(row.get("monthly_fee", 0)),
-                description=row.get("description"),
-                is_active=row.get("is_active", True),
-            )
-            db.add(pkg)
-            stats["packages_restored"] += 1
+            else:
+                pkg = Package(
+                    name=row["name"],
+                    speed=row.get("speed", ""),
+                    monthly_fee=float(row.get("monthly_fee", 0)),
+                    description=row.get("description"),
+                    is_active=row.get("is_active", True),
+                )
+                db.add(pkg)
+                db.flush()
+                stats["packages_restored"] += 1
+            package_ids[row.get("id")] = pkg.id
         except Exception as e:
             stats["errors"].append(f"package {row.get('id')}: {e}")
     db.flush()
@@ -163,7 +167,7 @@ def restore_backup(
                 email=row.get("email"),
                 address=row.get("address", ""),
                 area=row.get("area"),
-                package_id=row.get("package_id"),
+                package_id=package_ids.get(row.get("package_id")),
                 connection_type=row.get("connection_type", "Fiber"),
                 monthly_fee=float(row.get("monthly_fee", 0)),
                 status=row.get("status", "active"),
@@ -174,6 +178,66 @@ def restore_backup(
             stats["customers_restored"] += 1
         except Exception as e:
             stats["errors"].append(f"customer {row.get('customer_id')}: {e}")
+    db.flush()
+
+    # 2b. Invoices and their payments — needed to rebuild dues after data loss
+    customer_ids: Dict[Any, int] = {}
+    for row in payload.get("customers", []):
+        found = db.query(Customer.id).filter_by(customer_id=row.get("customer_id")).first()
+        if found:
+            customer_ids[row.get("id")] = found[0]
+
+    new_invoices: Dict[Any, Invoice] = {}
+    for row in payload.get("invoices", []):
+        try:
+            if db.query(Invoice.id).filter_by(invoice_number=row.get("invoice_number")).first():
+                stats["skipped"] += 1
+                continue
+            owner = customer_ids.get(row.get("customer_id"))
+            if not owner:
+                stats["errors"].append(f"invoice {row.get('invoice_number')}: customer not in backup")
+                continue
+            invoice = Invoice(
+                invoice_number=row["invoice_number"],
+                customer_id=owner,
+                amount=float(row.get("amount") or 0),
+                discount=float(row.get("discount") or 0),
+                late_fee=float(row.get("late_fee") or 0),
+                final_amount=float(row.get("final_amount") or 0),
+                paid_amount=float(row.get("paid_amount") or 0),
+                issue_date=_safe_date(row.get("issue_date")),
+                due_date=_safe_date(row.get("due_date")),
+                paid_date=_safe_date(row.get("paid_date")),
+                month_year=row.get("month_year"),
+                status=row.get("status", "unpaid"),
+                notes=row.get("notes"),
+            )
+            db.add(invoice)
+            db.flush()
+            new_invoices[row.get("id")] = invoice
+            stats["invoices_restored"] += 1
+        except Exception as e:
+            stats["errors"].append(f"invoice {row.get('invoice_number')}: {e}")
+
+    # payments only for invoices just recreated, so a second restore can never count money twice
+    for row in payload.get("payments", []):
+        invoice = new_invoices.get(row.get("invoice_id"))
+        if not invoice:
+            continue
+        try:
+            db.add(Payment(
+                invoice_id=invoice.id,
+                customer_id=invoice.customer_id,
+                amount=float(row.get("amount") or 0),
+                payment_date=_safe_date(row.get("payment_date")) or datetime.utcnow().date(),
+                payment_method=row.get("payment_method", "cash"),
+                transaction_id=row.get("transaction_id"),
+                received_by=row.get("received_by"),
+                notes=row.get("notes"),
+            ))
+            stats["payments_restored"] += 1
+        except Exception as e:
+            stats["errors"].append(f"payment {row.get('id')}: {e}")
     db.flush()
 
     # 3. Partners — restore missing ones (match by name)
@@ -222,10 +286,17 @@ def restore_backup(
             stats["errors"].append(f"fund_account {row.get('name')}: {e}")
     db.flush()
 
+    db.autoflush = False
+
     # 5. Incomes — restore by reference
     for row in payload.get("incomes", []):
         try:
-            if row.get("reference") and db.query(Income).filter_by(reference=row["reference"]).first():
+            # no reference: the same date, amount, category and note is the same entry
+            same = {"reference": row["reference"]} if row.get("reference") else {
+                "income_date": _safe_date(row.get("income_date")), "amount": float(row.get("amount", 0)),
+                "category": row.get("category", "other"), "description": row.get("description"),
+            }
+            if db.query(Income.id).filter_by(**same).first():
                 stats["skipped"] += 1
                 continue
             inc = Income(
@@ -246,9 +317,14 @@ def restore_backup(
     for row in payload.get("expenses", []):
         try:
             ref = row.get("receipt_number") or row.get("reference")
-            if ref and db.query(Expense).filter(
-                (Expense.receipt_number == ref) | (Expense.reference == ref)
-            ).first():
+            if ref:
+                exists = db.query(Expense.id).filter((Expense.receipt_number == ref) | (Expense.reference == ref)).first()
+            else:
+                exists = db.query(Expense.id).filter_by(
+                    expense_date=_safe_date(row.get("expense_date")), amount=float(row.get("amount", 0)),
+                    category=row.get("category", "other"), description=row.get("description"),
+                ).first()
+            if exists:
                 stats["skipped"] += 1
                 continue
             exp = Expense(
@@ -271,6 +347,7 @@ def restore_backup(
         stats["packages_restored"], stats["customers_restored"],
         stats["partners_restored"], stats["fund_accounts_restored"],
         stats["incomes_restored"], stats["expenses_restored"],
+        stats["invoices_restored"], stats["payments_restored"],
     ])
 
     db.add(ActivityLog(
@@ -292,7 +369,7 @@ def restore_backup(
             "exported_at": meta.get("exported_at"),
             "exported_by": meta.get("exported_by"),
         },
-        "note": "Users, roles, invoices, and payments are never overwritten during restore.",
+        "note": "Users and roles are never restored; existing records are never overwritten.",
     }
 
 

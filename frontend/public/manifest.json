@@ -3,7 +3,7 @@
   "name": "StarNet Business OS",
   "short_name": "StarNet",
   "description": "Enterprise ISP Billing & Management System — Premium Business Solution for Internet Service Providers",
-  "start_url": "/?utm_source=pwa",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],

@@ -17,11 +17,21 @@ const withPWA = require('@ducanh2912/next-pwa').default({
       handler: 'NetworkFirst',
       options: {
         cacheName: 'starnet-pages',
-        networkTimeoutSeconds: 8,
+        networkTimeoutSeconds: 6,
         expiration: {
-          maxEntries: 30,
-          maxAgeSeconds: 60 * 60 * 24, // 24h
+          maxEntries: 300, // small files; a low limit pushes out the screens saved for offline use
+          maxAgeSeconds: 60 * 60 * 24 * 7, // a week without internet
         },
+        cacheableResponse: { statuses: [200] },
+      },
+    },
+    // ── App entry "/" (with or without ?query): must open with no internet ──
+    {
+      urlPattern: /^https?:\/\/[^/]+\/(\?.*)?$/,
+      handler: 'NetworkFirst',
+      options: {
+        cacheName: 'starnet-pages',
+        networkTimeoutSeconds: 6,
         cacheableResponse: { statuses: [200] },
       },
     },
@@ -31,10 +41,10 @@ const withPWA = require('@ducanh2912/next-pwa').default({
       handler: 'NetworkFirst',
       options: {
         cacheName: 'starnet-api',
-        networkTimeoutSeconds: 8,
+        networkTimeoutSeconds: 6,
         expiration: {
           maxEntries: 500,
-          maxAgeSeconds: 60 * 60 * 24, // 24 h
+          maxAgeSeconds: 60 * 60 * 24 * 7,
         },
         cacheableResponse: { statuses: [0, 200] },
       },

@@ -36,7 +36,7 @@ export default function OfflineBanner() {
         {isOnline ? (
           <i className="fa-solid fa-wifi text-amber-500 dark:text-amber-400" />
         ) : (
-          <i className="fa-solid fa-wifi-slash text-red-500 dark:text-red-400" />
+          <i className="fa-solid fa-plug-circle-xmark text-red-500 dark:text-red-400" />
         )}
       </span>
 

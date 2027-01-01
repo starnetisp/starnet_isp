@@ -14,6 +14,7 @@ import bn from '@/i18n/bn';
 import { formatCurrency, formatDate, getPaymentMethodColor, downloadCSV, downloadXLSX, localDate } from '@/lib/utils';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Letterhead from '@/components/ui/Letterhead';
+import { COMPANY_URL, DEVELOPER_URL } from '@/lib/brand';
 import type { DashboardStats } from '@/types';
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -149,16 +150,35 @@ export default function ReportsPage() {
       const cards = Array.from(el.querySelectorAll('table[data-cards]'));
       cards.forEach((table) => table.removeAttribute('data-cards'));
       const oldWidth = el.style.width;
-      el.style.width = '760px';
+      el.style.width = '718px'; // A4 less the margins is 733px: anything wider is cut off
       try {
-        await html2pdf().set({
+        const worker = html2pdf().set({
           margin: [10, 8, 12, 8],
           filename: `starnet-report-${tab}-${localDate()}.pdf`,
           image: { type: 'jpeg', quality: 0.95 },
           html2canvas: { scale: 2, useCORS: true },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.glass-card'] },
-        }).from(el).save();
+        }).from(el).toPdf();
+        const pdf = await worker.get('pdf');
+        // footer on every page
+        const total = pdf.internal.getNumberOfPages();
+        const w = pdf.internal.pageSize.getWidth();
+        const h = pdf.internal.pageSize.getHeight();
+        for (let i = 1; i <= total; i++) {
+          pdf.setPage(i);
+          pdf.setDrawColor(226, 232, 240);
+          pdf.line(8, h - 9, w - 8, h - 9);
+          pdf.setFontSize(8);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text('StarNet Business OS - Computer generated', 8, h - 5);
+          pdf.setTextColor(227, 24, 55);
+          pdf.textWithLink('Developer: SUMON', w / 2 - 14, h - 5, { url: DEVELOPER_URL });
+          pdf.textWithLink('Powered by ABO Enterprise', w / 2 + 18, h - 5, { url: COMPANY_URL });
+          pdf.setTextColor(100, 116, 139);
+          pdf.text(`Page ${i} of ${total}`, w - 8, h - 5, { align: 'right' });
+        }
+        await worker.save();
       } finally {
         el.classList.remove('exporting-pdf');
         el.style.width = oldWidth;

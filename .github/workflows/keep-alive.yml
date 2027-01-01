@@ -6,6 +6,7 @@ on:
 permissions: {}
 jobs:
   ping:
+    if: github.repository == 'starnetisp/starnet_isp' # one daily ping is enough, copies stay quiet
     runs-on: ubuntu-latest
     steps:
       - name: Ping API and database

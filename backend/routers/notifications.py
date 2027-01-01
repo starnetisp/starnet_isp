@@ -66,20 +66,28 @@ def _check_sms_success(status_code: int, body: str) -> bool:
 
 def _render_template(template_text: str, customer: Customer, invoice: Optional[Invoice], cfg: ISPSettings) -> str:
     """Substitute {variable} placeholders with real values."""
+    balance = 0.0
+    if invoice and invoice.status != "paid":
+        balance = max(0.0, (invoice.final_amount or 0) - (invoice.paid_amount or 0))
     replacements = {
         "{name}": customer.name or "",
+        "{customer_id}": customer.customer_id or "",
+        "{month}": invoice.month_year if invoice else "",
+        "{balance}": f"{balance:.2f}" if invoice else "",
+        "{company_phone}": (cfg.company_phone if cfg else None) or "",
         "{invoice_number}": invoice.invoice_number if invoice else "",
         "{amount}": f"{invoice.final_amount:.2f}" if invoice else "",
         "{paid_amount}": f"{invoice.paid_amount:.2f}" if invoice else "",
         "{due_date}": str(invoice.due_date) if invoice else "",
         "{status}": invoice.status if invoice else "",
-        "{company_name}": cfg.company_name or "StarNet",
+        "{company_name}": (cfg.company_name if cfg else None) or "StarNet",
         "{phone}": customer.phone or "",
     }
     msg = template_text
     for k, v in replacements.items():
         msg = msg.replace(k, v)
-    return msg
+    # drop a "Contact:" style line whose value is not filled in yet
+    return "\n".join(line for line in msg.split("\n") if not line.rstrip().endswith(":"))
 
 
 def _get_message(
@@ -162,36 +170,47 @@ async def _auto_sms_payment_confirm(
     ))
 
 
+DEFAULT_TEMPLATES = {
+    "bill_notice": (
+        "Bill Notice",
+        "Dear {name},\nYour internet bill for {month} is BDT {amount}.\nInvoice: {invoice_number}\nPlease pay by {due_date}.\nHelp line: {company_phone}\nThank you, {company_name}",
+        "প্রিয় {name},\nআপনার {month} মাসের ইন্টারনেট বিল ৳{amount} তৈরি হয়েছে।\nইনভয়েস: {invoice_number}\nপরিশোধের শেষ তারিখ: {due_date}\nপ্রয়োজনে কল করুন: {company_phone}\nধন্যবাদ, {company_name}",
+    ),
+    "due_reminder": (
+        "Due Reminder",
+        "Dear {name},\nBDT {balance} is due on your internet bill (invoice {invoice_number}, due date {due_date}).\nPlease pay soon to keep your connection running. If you have already paid, kindly let us know.\nContact: {company_phone}\nThank you, {company_name}",
+        "সম্মানিত {name},\nআপনার ইন্টারনেট বিলের ৳{balance} বকেয়া আছে (ইনভয়েস {invoice_number}, শেষ তারিখ {due_date})।\nনিরবচ্ছিন্ন সেবা পেতে অনুগ্রহ করে দ্রুত পরিশোধ করুন। ইতিমধ্যে পরিশোধ করে থাকলে আমাদের জানান।\nযোগাযোগ: {company_phone}\nধন্যবাদ, {company_name}",
+    ),
+    "payment_confirm": (
+        "Payment Confirmation",
+        "Dear {name},\nWe have received your payment of BDT {paid_amount}.\nInvoice: {invoice_number} ({month})\nBalance now: BDT {balance}\nThank you for staying with us.\n{company_name}, {company_phone}",
+        "প্রিয় {name},\nআপনার ৳{paid_amount} পেমেন্ট আমরা পেয়েছি।\nইনভয়েস: {invoice_number} ({month})\nবর্তমান বকেয়া: ৳{balance}\nআমাদের সাথে থাকার জন্য আন্তরিক ধন্যবাদ।\n{company_name}, {company_phone}",
+    ),
+}
+
+# first words of the texts shipped before 2.0.0: still untouched copies are upgraded, edited ones are kept
+_OLD_ENGLISH = {
+    "bill_notice": "Dear {name}, your invoice {invoice_number} of BDT {amount} is due on {due_date}. Please pay on time. - {company_name}",
+    "due_reminder": "Dear {name}, your invoice {invoice_number} of BDT {amount} is OVERDUE. Please pay immediately to avoid service interruption. - {company_name}",
+    "payment_confirm": "Dear {name}, we received your payment of BDT {paid_amount} for invoice {invoice_number}. Thank you! - {company_name}",
+}
+
+
 def seed_default_sms_templates(db: Session) -> None:
-    """Create default templates once at startup if none exist."""
-    if db.query(SMSTemplate).count() > 0:
+    """Create the default messages on first start, and refresh old defaults nobody has edited."""
+    existing = db.query(SMSTemplate).all()
+    if not existing:
+        for sms_type, (name, en, bn) in DEFAULT_TEMPLATES.items():
+            db.add(SMSTemplate(name=name, sms_type=sms_type, message_en=en, message_bn=bn, is_active=True))
+        db.commit()
         return
-    defaults = [
-        SMSTemplate(
-            name="Bill Notice",
-            sms_type="bill_notice",
-            message_en="Dear {name}, your invoice {invoice_number} of BDT {amount} is due on {due_date}. Please pay on time. - {company_name}",
-            message_bn="প্রিয় {name}, আপনার ইনভয়েস {invoice_number}, পরিমাণ ৳{amount}, {due_date} তারিখে পরিশোধযোগ্য। সময়মতো পরিশোধ করুন। - {company_name}",
-            is_active=True,
-        ),
-        SMSTemplate(
-            name="Due Reminder",
-            sms_type="due_reminder",
-            message_en="Dear {name}, your invoice {invoice_number} of BDT {amount} is OVERDUE. Please pay immediately to avoid service interruption. - {company_name}",
-            message_bn="প্রিয় {name}, আপনার ইনভয়েস {invoice_number}, পরিমাণ ৳{amount}, মেয়াদোত্তীর্ণ। সংযোগ বিচ্ছিন্ন এড়াতে এখনই পরিশোধ করুন। - {company_name}",
-            is_active=True,
-        ),
-        SMSTemplate(
-            name="Payment Confirmation",
-            sms_type="payment_confirm",
-            message_en="Dear {name}, we received your payment of BDT {paid_amount} for invoice {invoice_number}. Thank you! - {company_name}",
-            message_bn="প্রিয় {name}, আপনার ইনভয়েস {invoice_number}-এর জন্য ৳{paid_amount} পেমেন্ট পাওয়া গেছে। ধন্যবাদ! - {company_name}",
-            is_active=True,
-        ),
-    ]
-    for t in defaults:
-        db.add(t)
-    db.commit()
+    changed = False
+    for tmpl in existing:
+        if tmpl.message_en == _OLD_ENGLISH.get(tmpl.sms_type):
+            _, tmpl.message_en, tmpl.message_bn = DEFAULT_TEMPLATES[tmpl.sms_type]
+            changed = True
+    if changed:
+        db.commit()
 
 
 # ── SMS Templates CRUD ────────────────────────────────────────────────────────

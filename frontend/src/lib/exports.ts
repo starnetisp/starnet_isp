@@ -5,6 +5,8 @@
 import { APP_VERSION, COMPANY_URL, DEVELOPER_URL } from './brand';
 import { Company, LOGO_SRC, contactLine, getCompany, legalLine } from './company';
 import { buildXlsx } from './xlsx';
+import { qrDataUrl } from './qr';
+import { readSession } from '@/lib/session';
 
 export type Cell = string | number | null | undefined;
 
@@ -56,7 +58,7 @@ const stamp = () => new Date().toLocaleString('en-GB', { dateStyle: 'medium', ti
 
 function currentUser(): string {
   try {
-    return JSON.parse(sessionStorage.getItem('starnet_user') || 'null')?.name ?? '';
+    return JSON.parse(readSession('starnet_user') || 'null')?.name ?? '';
   } catch {
     return '';
   }
@@ -72,7 +74,7 @@ function el(parent: HTMLElement, tag: string, css: string, text?: string): HTMLE
 
 // ── PDF ──────────────────────────────────────────────────────────────────────
 
-function letterhead(box: HTMLElement, company: Company, logo: string, title: string) {
+function letterhead(box: HTMLElement, company: Company, logo: string, title: string, code: string) {
   const head = el(box, 'div', 'display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:12px;border-bottom:3px solid #E31837');
   const img = el(head, 'img', 'width:190px;height:auto') as HTMLImageElement;
   img.src = logo;
@@ -82,6 +84,8 @@ function letterhead(box: HTMLElement, company: Company, logo: string, title: str
   el(info, 'div', 'font-size:11.5px;color:#334155;margin-top:3px', company.address);
   el(info, 'div', 'font-size:11.5px;color:#334155', contactLine(company));
   if (legalLine(company)) el(info, 'div', 'font-size:10px;color:#64748b', legalLine(company));
+  const qr = el(head, 'img', 'width:78px;height:78px;flex:none') as HTMLImageElement;
+  qr.src = code;
 
   const bar = el(box, 'div', 'display:flex;justify-content:space-between;align-items:center;margin:12px 0 10px;padding:8px 12px;background:#0B1220;color:#fff;border-radius:6px');
   el(bar, 'div', 'font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase', title);
@@ -113,11 +117,11 @@ export async function downloadDocument(spec: DocumentSpec): Promise<void> {
     document.body.appendChild(box);
     const body = el(box, 'div', '');
     const footer = el(box, 'div', `position:absolute;left:36px;right:36px;bottom:18px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:8px;font-size:9.5px;color:#64748b`);
-    el(footer, 'div', '', `${company.name} • Computer generated document`);
-    const credit = el(footer, 'div', 'display:flex;gap:14px');
+    el(footer, 'div', 'flex:1;min-width:0;padding-right:10px', [company.name, company.phone, 'Computer generated'].filter(Boolean).join(' • '));
+    const credit = el(footer, 'div', 'display:flex;gap:14px;white-space:nowrap;margin-right:14px');
     el(credit, 'span', 'color:#E31837;font-weight:700', 'Developer: SUMON').dataset.link = DEVELOPER_URL;
     el(credit, 'span', 'color:#E31837;font-weight:700', 'Powered by ABO Enterprise').dataset.link = COMPANY_URL;
-    const pageNo = el(footer, 'div', 'font-weight:700');
+    const pageNo = el(footer, 'div', 'font-weight:700;white-space:nowrap');
     pages.push({ box, body, pageNo });
     return pages[pages.length - 1];
   };
@@ -134,8 +138,12 @@ export async function downloadDocument(spec: DocumentSpec): Promise<void> {
     });
 
     let page = newPage();
-    letterhead(page.body, company, logo, spec.title);
-    await (page.body.querySelector('img') as HTMLImageElement).decode().catch(() => undefined);
+    const code = qrDataUrl([
+      company.name, spec.title, spec.party?.lines[0] ?? '', `Date: ${stamp()}`,
+      `Records: ${spec.sections.reduce((n, s) => n + s.rows.length, 0)}`, `Phone: ${company.phone}`,
+    ].filter(Boolean).join('\n'));
+    letterhead(page.body, company, logo, spec.title, code);
+    await Promise.all(Array.from(page.body.querySelectorAll('img'), (img) => img.decode().catch(() => undefined)));
     const full = () => page.body.offsetHeight > H - 34 - footerH;
 
     if (spec.party) {

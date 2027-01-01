@@ -1,7 +1,7 @@
 import api from './api';
 import en from '@/i18n/en';
 
-export const LOGO_SRC = '/brand/starnet-brand-logo.png';
+export const LOGO_SRC = '/brand/starnet-logo.png';
 
 export interface Company {
   name: string;

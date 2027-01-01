@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppStore } from '@/store/store';
+import { readSession } from '@/lib/session';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -10,7 +11,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     hydrateAuth();
-    const token = sessionStorage.getItem('starnet_token');
+    const token = readSession('starnet_token');
     if (!token) {
       router.replace('/login');
       return;

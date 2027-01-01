@@ -1,9 +1,9 @@
-// Official brand logo — /brand/starnet-brand-logo.png
+// Official brand logo — /brand/starnet-logo.png
 // Single unified logo works perfectly in light and dark modes with white stroke support
 
 import Image from 'next/image';
 
-export const BRAND_LOGO_SRC = '/brand/starnet-brand-logo.png';
+export const BRAND_LOGO_SRC = '/brand/starnet-logo.png';
 const ALT = 'StarNet — a higher speed internet';
 
 interface LogoImageProps {

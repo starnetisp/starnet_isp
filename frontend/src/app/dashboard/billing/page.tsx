@@ -9,7 +9,7 @@ import { useAppStore } from '@/store/store';
 import en from '@/i18n/en';
 import bn from '@/i18n/bn';
 import { formatCurrency, formatDate, getCurrentMonthYear, downloadCSV, downloadXLSX, downloadPDF, localDate } from '@/lib/utils';
-import { sendSMSForInvoice } from '@/lib/sms';
+import { openMessage } from '@/components/messaging/MessageDialog';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { StatusBadge } from '@/components/ui/Badge';
 import InvoiceModal from '@/components/billing/InvoiceModal';
@@ -130,11 +130,8 @@ export default function BillingPage() {
     }
   };
 
-  const handleSendSMS = async (inv: Invoice) => {
-    const ok = await sendSMSForInvoice(inv, language);
-    if (ok) swalSuccess('SMS queued', 'Message sent to ' + (inv.customer?.name ?? 'customer'));
-    else swalError('SMS Error', 'Failed to send SMS — check SMS settings');
-  };
+  const handleSendSMS = (inv: Invoice) =>
+    openMessage(inv, inv.status === 'paid' ? 'payment_confirm' : inv.status === 'overdue' ? 'due_reminder' : 'bill_notice');
 
   return (
     <div className="space-y-5 fade-in">
@@ -290,8 +287,8 @@ export default function BillingPage() {
                       {inv.status !== 'paid' && (
                         <button onClick={() => handleSendSMS(inv)}
                           className="btn-icon-blue"
-                          title="Send SMS reminder"
-                          aria-label={`Send SMS reminder for invoice ${inv.invoice_number}`}>
+                          title="Send message (WhatsApp, SMS, e-mail)"
+                          aria-label={`Send message for invoice ${inv.invoice_number}`}>
                           <i className="fa-solid fa-comment-sms text-xs" />
                         </button>
                       )}

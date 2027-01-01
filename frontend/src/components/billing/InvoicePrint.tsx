@@ -5,6 +5,7 @@ import type { Invoice } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import { LOGO_SRC, contactLine, legalLine, toCompany } from '@/lib/company';
 import { takaInWords } from '@/lib/words';
+import { qrDataUrl } from '@/lib/qr';
 
 interface Props {
   invoice: Invoice;
@@ -46,6 +47,18 @@ export default function InvoicePrint({ invoice, mode = 'a4', settings }: Props) 
   const lines: [string, number][] = [[`Internet service — ${invoice.month_year}`, invoice.amount]];
   if (invoice.discount > 0) lines.push(['Discount', -invoice.discount]);
   if ((invoice.late_fee ?? 0) > 0) lines.push(['Late fee', invoice.late_fee ?? 0]);
+
+  // what a scan shows: enough to check a paper copy against the records, with no server needed
+  const qr = typeof document === 'undefined' ? '' : qrDataUrl([
+    company.name,
+    `${docTitle}: ${invoice.invoice_number}`,
+    `ID: ${c?.customer_id ?? ''}`,
+    `Month: ${invoice.month_year}`,
+    `Total: BDT ${invoice.final_amount.toFixed(2)}`,
+    `Balance: BDT ${balance.toFixed(2)}`,
+    `Status: ${stamp}`,
+    `Phone: ${company.phone}`,
+  ].join('\n'));
 
   const cell: CSSProperties = { padding: pos ? '4px 2px' : '9px 12px', borderBottom: `1px solid ${LINE}`, verticalAlign: 'top' };
 
@@ -147,9 +160,19 @@ export default function InvoicePrint({ invoice, mode = 'a4', settings }: Props) 
         </div>
       )}
 
+      {/* Verification code */}
+      <div style={{ display: 'flex', flexDirection: pos ? 'column' : 'row', alignItems: 'center', gap: 10, marginTop: 12, textAlign: pos ? 'center' : 'left' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {qr && <img src={qr} alt="QR code" style={{ width: pos ? '28mm' : '27mm', height: pos ? '28mm' : '27mm' }} />}
+        <div style={{ fontSize: '8.5pt', color: MUTED }}>
+          <div style={{ fontWeight: 800, color: '#0f172a' }}>Scan to verify</div>
+          <div>{invoice.invoice_number} • {fmt(invoice.final_amount)}</div>
+        </div>
+      </div>
+
       {/* Signatures */}
       {!pos && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '26mm', fontSize: '9pt', color: MUTED }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14mm', fontSize: '9pt', color: MUTED }}>
           <div style={{ width: '55mm', borderTop: '1px solid #94a3b8', textAlign: 'center', paddingTop: 4 }}>Customer signature</div>
           <div style={{ width: '55mm', borderTop: '1px solid #94a3b8', textAlign: 'center', paddingTop: 4 }}>Authorised signature</div>
         </div>

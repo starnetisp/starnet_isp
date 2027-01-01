@@ -17,17 +17,22 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [keep, setKeep] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // installed app on a phone: staying signed in is what makes offline use possible
+    setKeep(window.matchMedia('(display-mode: standalone)').matches);
+  }, []);
 
   useEffect(() => {
     useAppStore.getState().hydrateAuth();
     const token = useAppStore.getState().token;
     if (!token) return;
 
-    api.get('/dashboard/stats')
-      .then(() => router.replace('/dashboard'))
-      .catch(() => useAppStore.getState().logout());
+    // Already signed in: open the app even with no internet. A rejected token signs out on the first request.
+    router.replace('/dashboard');
   }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -39,7 +44,7 @@ export default function LoginPage() {
 
     try {
       const { data } = await api.post('/auth/login', { username, password });
-      setAuth(data.user, data.access_token, data.permissions ?? []);
+      setAuth(data.user, data.access_token, data.permissions ?? [], keep);
       router.replace('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Invalid credentials');
@@ -69,7 +74,7 @@ export default function LoginPage() {
         <div aria-hidden="true" className="absolute -top-32 -right-24 w-[28rem] h-[28rem] rounded-full bg-brandRed/35 blur-3xl" />
         <div aria-hidden="true" className="absolute -bottom-40 -left-24 w-[30rem] h-[30rem] rounded-full bg-blue-600/25 blur-3xl" />
 
-        <div className="relative w-fit bg-white rounded-2xl px-5 py-3 shadow-xl">
+        <div className="relative w-fit">
           <LogoImage width={170} height={70} priority />
         </div>
 
@@ -122,7 +127,7 @@ export default function LoginPage() {
 
         <div className="flex-1 flex items-center justify-center py-8">
           <div className="w-full max-w-[400px] fade-in">
-            <div className="lg:hidden mx-auto mb-6 w-fit bg-white rounded-2xl px-5 py-3 shadow-lg">
+            <div className="lg:hidden mx-auto mb-6 w-fit">
               <LogoImage width={190} height={80} priority />
             </div>
 
@@ -185,6 +190,11 @@ export default function LoginPage() {
                     </button>
                   </div>
                 </div>
+
+                <label className="flex items-start gap-2.5 text-xs font-semibold text-gray-600 dark:text-gray-300 cursor-pointer">
+                  <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="mt-0.5 w-4 h-4 accent-brandRed" />
+                  <span>{bnLang ? 'এই ডিভাইসে লগইন রাখুন (ইন্টারনেট ছাড়াও খোলা যাবে)' : 'Keep me signed in on this device (opens without internet too)'}</span>
+                </label>
 
                 {error && (
                   <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl text-red-600 dark:text-red-400 text-xs font-semibold">
