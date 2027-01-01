@@ -262,11 +262,8 @@ body {
   /* reports and lists: A4 with a margin; invoices carry their own padding */
   @page { size: A4; margin: 12mm 10mm; }
   @page invoice { size: A4; margin: 0; }
-  @page invoice-pair { size: A4 landscape; margin: 0; }
   @page receipt { margin: 0; }
-  .print-invoice { page: invoice; }
-  .print-pair { page: invoice-pair; }
-  .print-pair .print-invoice { page: invoice-pair; }
+  .print-pair, .print-invoice { page: invoice; }
   .print-receipt { page: receipt; }
 
   .no-print { display: none !important; }

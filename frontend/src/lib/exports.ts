@@ -100,12 +100,13 @@ export async function downloadDocument(spec: DocumentSpec): Promise<void> {
     import('html2canvas'), import('jspdf'), getCompany(),
   ]);
 
-  const wide = Math.max(...spec.sections.map((s) => s.headers.length)) > 6;
-  const pdf = new jsPDF({ orientation: wide ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  // always upright A4; tables with many columns use smaller type instead of turning the paper
+  const dense = Math.max(...spec.sections.map((s) => s.headers.length)) > 6;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
-  const W = wide ? 1123 : 794; // A4 at 96 dpi
-  const H = wide ? 794 : 1123;
+  const W = 794; // A4 at 96 dpi
+  const H = 1123;
   const footerH = 56;
 
   // Tailwind's `img { display: block }` shifts html2canvas text baselines downwards.
@@ -171,14 +172,17 @@ export async function downloadDocument(spec: DocumentSpec): Promise<void> {
         const table = el(page.body, 'table', 'width:100%;border-collapse:collapse;margin-bottom:10px');
         tbody = el(table, 'tbody', '');
         const tr = el(tbody, 'tr', '');
-        section.headers.forEach((h, i) => el(tr, 'th', `border:1px solid #cbd5e1;background:#fde8eb;color:#0B1220;padding:6px 7px;font-size:10px;font-weight:800;text-transform:uppercase;text-align:${money[i] ? 'right' : 'left'}`, h));
+        section.headers.forEach((h, i) => el(tr, 'th', `border:1px solid #cbd5e1;background:#fde8eb;color:#0B1220;padding:${dense ? '5px 4px' : '6px 7px'};font-size:${dense ? 8.5 : 10}px;font-weight:800;text-transform:uppercase;text-align:${money[i] ? 'right' : 'left'}`, h));
       };
       const addRow = (cells: Cell[], index: number, total = false) => {
         const draw = () => {
           const tr = el(tbody, 'tr', total ? 'background:#0B1220;color:#fff;font-weight:800' : index % 2 ? 'background:#f8fafc' : '');
           section.headers.forEach((_, i) => {
             const n = money[i] ? toNumber(cells[i]) : null;
-            el(tr, 'td', `border:1px solid ${total ? '#0B1220' : '#e2e8f0'};padding:5px 7px;vertical-align:top;overflow-wrap:anywhere;text-align:${money[i] ? 'right' : 'left'}`, n === null ? String(cells[i] ?? '') : grouped(n));
+            const text = n === null ? String(cells[i] ?? '') : grouped(n);
+            // only very long unbroken text (e-mail, ids) may break inside a word; dates and names stay whole
+            const wrap = /\S{19,}/.test(text) ? 'anywhere' : 'break-word';
+            el(tr, 'td', `border:1px solid ${total ? '#0B1220' : '#e2e8f0'};padding:${dense ? '4px' : '5px 7px'};font-size:${dense ? 9.5 : 11.5}px;vertical-align:top;overflow-wrap:${wrap};text-align:${money[i] ? 'right' : 'left'}`, text);
           });
           return tr;
         };
@@ -314,20 +318,18 @@ export async function downloadElementPDF(source: HTMLElement, filename: string, 
     const first = await capture(sheets[0]);
     const pdf = paper === 'pos'
       ? new jsPDF({ unit: 'mm', format: [80, Math.max((first.height * 80) / first.width, 90)] })
-      : new jsPDF({ unit: 'mm', format: 'a4', orientation: paper === 'a5' ? 'landscape' : 'portrait' });
+      : new jsPDF({ unit: 'mm', format: 'a4' });
     const pageH = pdf.internal.pageSize.getHeight();
-    const slot = paper === 'pos' ? 80 : paper === 'a5' ? 148.5 : 210;
-    const place = (canvas: HTMLCanvasElement, left: number) => {
-      const height = (canvas.height * slot) / canvas.width;
-      const fit = Math.min(1, pageH / height); // a single invoice always fits one page
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', left + (slot - slot * fit) / 2, 0, slot * fit, height * fit);
+    const width = paper === 'pos' ? 80 : 210;
+    const room = paper === 'a5' ? pageH / 2 : pageH; // half-page copies stack one above the other
+    const place = (canvas: HTMLCanvasElement, top: number) => {
+      const height = (canvas.height * width) / canvas.width;
+      const fit = Math.min(1, room / height); // a copy never spills out of its part of the page
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (width - width * fit) / 2, top, width * fit, height * fit);
     };
     place(first, 0);
     if (paper === 'a5' && sheets[1]) {
-      place(await capture(sheets[1]), slot);
-      pdf.setLineDashPattern([2, 2], 0);
-      pdf.setDrawColor(148, 163, 184);
-      pdf.line(slot, 4, slot, pageH - 4);
+      place(await capture(sheets[1]), room);
     }
     pdf.save(`${filename}.pdf`);
   } finally {

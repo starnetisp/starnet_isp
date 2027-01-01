@@ -197,7 +197,7 @@ ${rows.length ? `<autoFilter ref="A${headRow}:${last}${lastDataRow}"/>` : ''}
 ${merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}
 <printOptions horizontalCentered="1"/>
 <pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.2" footer="0.3"/>
-<pageSetup paperSize="9" orientation="${cols > 6 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
 <headerFooter><oddFooter>&amp;L&amp;8${esc((letterhead[0] ?? '').replace(/&/g, '&&'))}&amp;C&amp;8Developer: SUMON | Powered by ABO Enterprise&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>
 ${spec.logo ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
